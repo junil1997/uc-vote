@@ -24,7 +24,7 @@ const say = s => console.log('\n▶ ' + s);
 const die = s => { console.error('\n✖ ' + s); process.exit(1); };
 function run(cmd, args, { cwd = WORKER, show = false, shell = false } = {}) {
   const r = spawnSync(cmd, args, { cwd, env, shell, encoding: 'utf8', stdio: show ? 'inherit' : ['inherit', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
-  return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
+  return { code: r.status, out: (r.stdout || '') + (r.stderr || ''), stdout: r.stdout || '' };
 }
 const wr = (args, opts) => run(process.execPath, [WRANGLER, ...args], opts);
 
@@ -49,14 +49,17 @@ console.log('로그인 확인됨');
 say(`D1 데이터베이스 "${DB_NAME}" 준비`);
 const findDb = () => {
   const r = wr(['d1', 'list', '--json']);
-  const m = r.out.match(/\[[\s\S]*\]/);
-  if (r.code !== 0 || !m) die('D1 목록을 읽지 못했습니다.\n' + r.out);
-  return JSON.parse(m[0]).find(d => d.name === DB_NAME);
+  const at = r.stdout.search(/^\s*\[/m);                       // 안내 문구가 앞에 붙어도 JSON 배열부터 읽는다
+  let list = null;
+  try { list = JSON.parse(r.stdout.slice(at)); } catch { /* 아래에서 처리 */ }
+  if (r.code !== 0 || at < 0 || !Array.isArray(list)) die('D1 목록을 읽지 못했습니다.\n' + r.out);
+  return list.find(d => d.name === DB_NAME);
 };
 let dbInfo = findDb();
 if (!dbInfo) {
-  const r = wr(['d1', 'create', DB_NAME]);
-  if (r.code !== 0) die('D1 생성 실패\n' + r.out);
+  // 설정 파일은 아래에서 직접 고치므로 wrangler 가 묻지 않게 한다(그래도 물으면 보이도록 출력은 화면에 그대로 둔다)
+  const r = wr(['d1', 'create', DB_NAME, '--update-config=false'], { show: true });
+  if (r.code !== 0) die('D1 생성 실패');
   dbInfo = findDb();
 }
 if (!dbInfo) die('D1 데이터베이스를 찾지 못했습니다.');
