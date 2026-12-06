@@ -1,0 +1,72 @@
+# 국제학부 2026-2학기 성과공유회 투표
+
+울산과학대학교 국제학부 성과공유회용 모바일 투표 화면입니다.
+종합영상 1편을 보고, 번호가 붙은 성과물 목록에서 최대 3개를 골라 학번·이름을 넣고 투표합니다.
+
+- 설문(투표) 화면: https://junil1997.github.io/uc-vote/
+- 관리자 집계 화면: `admin.html#key=<관리자 키>` (키는 저장소에 없음)
+
+## 구성
+
+| 위치 | 역할 |
+|---|---|
+| `docs/` | 화면(정적 파일). GitHub Pages 가 그대로 내보냄 |
+| `docs/index.html` | 투표 화면 (한글 + 영어 병기) |
+| `docs/admin.html` | 관리자 집계 화면 (득표수, 투표자 수, CSV 내려받기) |
+| `docs/entries.json` | **성과물 목록 — 이 파일만 갈아 끼우면 됨** |
+| `docs/config.json` | 설정: `VIDEO_URL`(영상 주소), `API_BASE`(투표 서버 주소), 최대 표 수 |
+| `worker/` | 투표 서버 (Cloudflare Worker + D1 데이터베이스) |
+| `tools/` | 목록 만들기, 서버 배포, 영상 연결, 점검 스크립트 |
+
+## 투표 규칙
+
+- 1인 최대 3표(서로 다른 성과물, 1개 이상). `worker/wrangler.jsonc` 의 `MIN_VOTES`/`MAX_VOTES` 로 바꿀 수 있음
+- 투표 기간: 2026-12-07 00:00 ~ 2026-12-11 23:59 (한국 시간). `OPEN_AT`/`CLOSE_AT`
+- 이중 투표 방지: 서버가 학번 기준으로 1회만 받음(같은 학번이면 거절). 브라우저에도 투표 완료 표시를 남김
+- 개인정보: 학번은 서버 비밀 값으로 HMAC-SHA256 해시해 저장(원래 학번은 어디에도 남지 않음). 이름·선택 번호·시각만 저장. 시상 후 삭제(아래 "끝난 뒤")
+
+## 자주 하는 일
+
+### 성과물 목록 바꾸기
+```
+python tools/make_entries.py                 # D:\hf_work\uc_official\entries.json → docs/entries.json
+git add docs/entries.json && git commit -m "목록 갱신" && git push
+```
+필드: `no`(번호), `course`, `who`, `who_en`, `prof`, `what` (+ 선택: `course_en`, `what_en`, `prof_en`).
+투표가 시작된 뒤에는 번호를 바꾸지 마세요(표는 번호로 기록됩니다). 서버는 1분 안에 새 목록을 읽습니다.
+
+### 영상 연결하기
+```
+node tools/set_video.mjs "https://youtu.be/영상ID"            # 유튜브(일부공개)
+node tools/set_video.mjs "D:\...\최종영상.mp4"                # 파일을 720p 로 줄여 저장소에 넣기 (95MB 이하)
+node tools/set_video.mjs "https://...r2.dev/showcase.mp4"     # mp4 직접 주소
+```
+
+### 투표 서버 올리기 (처음 한 번)
+```
+node tools/deploy_backend.mjs
+```
+Cloudflare 로그인 창이 뜨면 로그인·허용만 하면 됩니다. 데이터베이스 생성, 배포, 비밀 값 등록,
+`docs/config.json` 의 `API_BASE` 기록과 GitHub 반영, 동작 확인까지 자동으로 합니다.
+관리자 키와 주소는 `ADMIN_접속정보.txt`(저장소에 올라가지 않음)에 적힙니다.
+
+### 내 컴퓨터에서 돌려 보기
+```
+cd worker
+npx wrangler dev          # http://localhost:8787  (화면 + 서버, 로컬 DB)
+node ../tools/test_api.mjs   # 서버 동작 점검 27항목 (로컬 전용)
+```
+로컬 관리자 화면: `http://localhost:8787/admin.html#key=<worker/.dev.vars 의 ADMIN_KEY>`
+
+### 끝난 뒤 (시상 후 개인정보 삭제)
+```
+cd worker
+npx wrangler d1 execute uc-vote --remote --command "DELETE FROM ballots"   # 투표 기록 삭제
+npx wrangler delete                                                         # 서버 내리기(선택)
+```
+지우기 전에 관리자 화면에서 집계 CSV 를 내려받아 두세요.
+
+## 비밀 값
+
+`ADMIN_KEY`(관리자 키), `ID_PEPPER`(학번 해시용)는 저장소에 넣지 않습니다.
+로컬 파일 `secrets.local.json` 에 있고 `wrangler secret` 으로 서버에만 등록됩니다(`.gitignore` 처리).

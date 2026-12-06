@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+*.local.*
+ADMIN_*.txt
+secrets*.json
+docs/media/_local_*
+.npm_cache/
+__pycache__/
+*.log

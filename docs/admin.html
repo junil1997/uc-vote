@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>성과공유회 투표 집계 (관리자)</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root { --navy: #0B2545; --teal: #00A8A0; --teal-d: #007D77; --gold: #F2B544; --muted: #56677F; --line: #DDE4EC; --bg: #F3F6FA; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: var(--navy); background: var(--bg); line-height: 1.45; word-break: keep-all; }
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 16px 40px; }
+header { background: var(--navy); color: #fff; padding: 16px 0; border-bottom: 5px solid var(--teal); }
+header .wrap { padding-bottom: 0; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+header img { height: 28px; }
+header h1 { font-size: 19px; font-weight: 800; }
+header small { color: #AEBBD0; font-size: 12.5px; margin-left: auto; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+.tools button { height: 42px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #C3CEDB; background: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+.tools button.pri { background: var(--navy); color: #fff; border-color: var(--navy); }
+.tools label { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+.cardx { background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; }
+.cardx span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.cardx b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cardx b.sm { font-size: 16px; padding: 8px 0 6px; }
+.cardx small { font-size: 12px; color: var(--muted); }
+h2 { font-size: 17px; font-weight: 800; margin: 24px 0 8px; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 14px; }
+th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { background: #EEF2F7; font-size: 12.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .who { font-weight: 700; }
+td small { display: block; color: var(--muted); font-size: 12px; }
+td.v { width: 34%; min-width: 110px; }
+.barx { display: flex; align-items: center; gap: 8px; }
+.barx i { height: 14px; border-radius: 4px; background: var(--teal-d); min-width: 2px; }
+.barx b { font-variant-numeric: tabular-nums; font-size: 15px; }
+tr.top3 td { background: #FDF5E4; }
+tr.zero td { color: #8A97AB; }
+tr.zero .barx i { background: #C3CEDB; }
+.msg { margin-top: 16px; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600; background: #FDECEA; border: 1px solid #F3C4BE; color: #8E2A20; }
+.login { margin-top: 24px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 18px; max-width: 420px; }
+.login input { width: 100%; height: 46px; border: 1.5px solid #C3CEDB; border-radius: 10px; padding: 0 12px; margin: 8px 0; font-size: 15px; }
+.login button { height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font-weight: 700; cursor: pointer; }
+.days { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.days span { background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
+.note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+@media (max-width: 560px) { .hide-s { display: none; } td.v { width: auto; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="assets/logo_white.png" alt="울산과학대학교 국제학부">
+  <h1>성과공유회 투표 집계</h1>
+  <small id="stamp"></small>
+</div></header>
+<div class="wrap">
+  <form class="login" id="login" hidden>
+    <b>관리자 키를 입력하세요</b>
+    <input id="key" type="password" autocomplete="off" placeholder="관리자 키">
+    <button type="submit">열기</button>
+  </form>
+  <div id="msg" class="msg" hidden></div>
+
+  <div id="app" hidden>
+    <div class="tools">
+      <button class="pri" id="reload" type="button">새로고침</button>
+      <button id="csv1" type="button">집계 CSV 내려받기</button>
+      <button id="csv2" type="button">투표 원장 CSV</button>
+      <label><input type="checkbox" id="auto" checked> 30초마다 자동 새로고침</label>
+    </div>
+    <div class="cards">
+      <div class="cardx"><span>총 투표자 수</span><b id="voters">–</b><small>학번 기준 1인 1회</small></div>
+      <div class="cardx"><span>총 득표수</span><b id="votes">–</b><small id="avg"></small></div>
+      <div class="cardx"><span>득표한 성과물</span><b id="voted">–</b><small id="of"></small></div>
+      <div class="cardx"><span>마지막 투표</span><b class="sm" id="last">–</b><small id="first"></small></div>
+    </div>
+    <h2>날짜별 투표자</h2>
+    <div class="days" id="days"></div>
+    <h2>성과물별 득표</h2>
+    <table>
+      <thead><tr><th class="n">순위</th><th class="n">번호</th><th>학생·팀</th><th class="hide-s">과목 · 지도교수</th><th>득표</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="note" id="dev"></p>
+    <p class="note">학번은 해시로만 저장되어 이 화면과 CSV 어디에도 원래 학번은 나오지 않습니다. 투표 원장 CSV에는 이름·투표 시각·선택 번호가 들어 있으니 시상 후 삭제하세요.</p>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let api = '', key = '', entries = [], timer;
+  const kst = iso => iso ? new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '–';
+
+  // 키는 주소의 # 뒤(서버로 전송되지 않는 부분)에서 읽고, 읽은 뒤에는 주소창에서 지운다
+  function takeKey() {
+    const m = location.hash.match(/key=([^&]+)/);
+    if (m) {
+      key = decodeURIComponent(m[1]);
+      try { sessionStorage.setItem('uc_vote_admin', key); } catch {}
+      history.replaceState(null, '', location.pathname + location.search);
+    } else {
+      try { key = sessionStorage.getItem('uc_vote_admin') || ''; } catch {}
+    }
+  }
+  const fail = t => { $('#msg').textContent = t; $('#msg').hidden = !t; };
+  async function call(path) {
+    const r = await fetch(api + path, { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+    if (r.status === 401) { const e = new Error('401'); e.auth = true; throw e; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r;
+  }
+  async function load() {
+    if (!key) { $('#login').hidden = false; $('#app').hidden = true; return; }
+    try {
+      const j = await (await call('/api/admin/results')).json();
+      fail(''); $('#login').hidden = true; $('#app').hidden = false;
+      render(j);
+    } catch (e) {
+      if (e.auth) {
+        key = ''; try { sessionStorage.removeItem('uc_vote_admin'); } catch {}
+        $('#login').hidden = false; $('#app').hidden = true; fail('관리자 키가 맞지 않습니다.');
+      } else fail('집계 서버에 연결할 수 없습니다. (' + e.message + ')  config.json 의 API_BASE 와 서버 배포 상태를 확인하세요.');
+    }
+  }
+  function render(j) {
+    const votes = new Map(j.tallies.map(x => [x.no, x.votes]));
+    const known = new Set(entries.map(e => e.no));
+    const list = entries.map(e => ({ ...e, votes: votes.get(e.no) || 0 }));
+    for (const x of j.tallies) if (!known.has(x.no)) list.push({ no: x.no, who: '(목록에 없는 번호)', votes: x.votes });
+    list.sort((a, b) => b.votes - a.votes || a.no - b.no);
+    const max = Math.max(1, ...list.map(e => e.votes));
+    let rank = 0, prev = null;
+    $('#rows').innerHTML = list.map((e, i) => {
+      if (e.votes !== prev) { rank = i + 1; prev = e.votes; }
+      const cls = e.votes === 0 ? 'zero' : (rank <= 3 ? 'top3' : '');
+      return `<tr class="${cls}"><td class="n">${e.votes ? rank : '–'}</td><td class="n"><b>${e.no}</b></td>
+        <td><span class="who">${esc(e.who)}</span>${e.who_en && e.who_en !== e.who ? `<small>${esc(e.who_en)}</small>` : ''}${e.what ? `<small>${esc(e.what)}</small>` : ''}</td>
+        <td class="hide-s">${esc(e.course || '')}<small>${esc(e.prof || '')}</small></td>
+        <td class="v"><div class="barx"><i style="width:${(e.votes / max * 78).toFixed(1)}%"></i><b>${e.votes}</b></div></td></tr>`;
+    }).join('');
+    $('#voters').textContent = j.totalVoters; $('#votes').textContent = j.totalVotes;
+    $('#avg').textContent = j.totalVoters ? `1인 평균 ${(j.totalVotes / j.totalVoters).toFixed(2)}표` : '';
+    $('#voted').textContent = j.tallies.length; $('#of').textContent = `전체 ${entries.length}건 중`;
+    $('#last').textContent = kst(j.lastAt); $('#first').textContent = j.firstAt ? '첫 투표 ' + kst(j.firstAt) : '';
+    $('#days').innerHTML = j.perDay.length ? j.perDay.map(d => `<span>${esc(d.day)} · <b>${d.voters}</b>명</span>`).join('') : '<span>아직 투표가 없습니다</span>';
+    $('#dev').textContent = j.sharedDevices.devices
+      ? `참고: 같은 기기(브라우저)에서 2회 이상 투표한 경우가 ${j.sharedDevices.devices}대 · ${j.sharedDevices.ballots}표 있습니다. (한 휴대폰을 여럿이 돌려 쓴 경우일 수 있음. 투표 원장 CSV의 '기기표식' 열로 확인)`
+      : '같은 기기(브라우저)에서 2회 이상 투표한 경우는 없습니다.';
+    $('#stamp').textContent = '갱신 ' + new Date().toLocaleTimeString('ko-KR');
+  }
+  async function download(path, fallback) {
+    try {
+      const r = await call(path);
+      const name = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await r.blob()); a.download = name ? name[1] : fallback;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { fail('내려받기에 실패했습니다. (' + e.message + ')'); }
+  }
+  function schedule() { clearInterval(timer); if ($('#auto').checked) timer = setInterval(() => { if (!document.hidden) load(); }, 30000); }
+
+  $('#login').addEventListener('submit', e => { e.preventDefault(); key = $('#key').value.trim(); try { sessionStorage.setItem('uc_vote_admin', key); } catch {} $('#key').value = ''; load(); });
+  $('#reload').addEventListener('click', load);
+  $('#csv1').addEventListener('click', () => download('/api/admin/export.csv', 'uc_vote_results.csv'));
+  $('#csv2').addEventListener('click', () => download('/api/admin/export.csv?type=ballots', 'uc_vote_ballots.csv'));
+  $('#auto').addEventListener('change', schedule);
+
+  (async () => {
+    takeKey();
+    const t = '?t=' + Date.now();
+    try { const cfg = await (await fetch('config.json' + t, { cache: 'no-store' })).json(); api = (cfg.API_BASE || '').trim().replace(/\/+$/, ''); } catch {}
+    try {
+      const raw = await (await fetch('entries.json' + t, { cache: 'no-store' })).json();
+      entries = (Array.isArray(raw) ? raw : raw.entries || []).map(e => ({ ...e, no: Number(e.no) })).sort((a, b) => a.no - b.no);
+    } catch { fail('entries.json 을 읽지 못했습니다.'); }
+    await load(); schedule();
+  })();
+})();
+</script>
+</body>
+</html>

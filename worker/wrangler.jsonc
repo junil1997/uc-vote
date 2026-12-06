@@ -1,0 +1,24 @@
+{
+  // 국제학부 성과공유회 투표 API. 배포: 저장소 루트에서  node tools/deploy_backend.mjs
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "uc-vote",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  // 같은 Worker 가 화면(docs/)도 함께 내준다 → workers.dev 주소만으로도 전체가 동작
+  "assets": { "directory": "../docs", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    // database_id 는 tools/deploy_backend.mjs 가 채운다 (로컬 개발에는 필요 없음)
+    { "binding": "DB", "database_name": "uc-vote", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ],
+  "vars": {
+    "MIN_VOTES": "1",
+    "MAX_VOTES": "3",
+    "OPEN_AT": "2026-12-07T00:00:00+09:00",
+    "CLOSE_AT": "2026-12-11T23:59:59+09:00",
+    // 투표 화면이 올라가 있는 주소(쉼표로 구분). 여기 없는 사이트에서 온 요청은 거절한다.
+    "ALLOWED_ORIGINS": "https://junil1997.github.io,http://localhost:8787,http://127.0.0.1:8787",
+    // 목록을 갈아 끼운 뒤 Worker 를 다시 배포하지 않아도 새 번호가 인정되도록 화면 쪽 파일을 읽는다
+    "ENTRIES_URL": "https://junil1997.github.io/uc-vote/entries.json"
+  }
+}
