@@ -1,7 +1,7 @@
 {
   "_도움말": "VIDEO_URL: 유튜브 주소(watch/youtu.be/embed 모두 가능) 또는 mp4 직접 주소(상대경로 media/showcase.mp4 도 가능). 비워 두면 '영상 준비 중' 표시. API_BASE: 투표 서버 주소(예: https://uc-vote.xxxx.workers.dev). 비워 두면 화면과 같은 주소의 /api 를 쓴다.",
-  "VIDEO_URL": "",
-  "VIDEO_POSTER": "",
+  "VIDEO_URL": "media/showcase.mp4?v=1796590184",
+  "VIDEO_POSTER": "media/showcase.jpg?v=1796590184",
   "API_BASE": "",
   "MIN_VOTES": 1,
   "MAX_VOTES": 3,
