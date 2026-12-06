@@ -74,6 +74,14 @@ section { margin-top: 26px; }
 .ghead small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
 .entry { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 12px; margin-top: 8px; cursor: pointer; min-height: 64px; transition: border-color .12s, background .12s, opacity .12s; user-select: none; -webkit-user-select: none; }
 .entry input { position: absolute; opacity: 0; pointer-events: none; }
+.entry .left { flex: none; display: grid; gap: 6px; justify-items: center; }
+.heart { min-width: 46px; height: 36px; padding: 0 8px; border-radius: 99px; border: 1.5px solid #E8C7D1; background: #fff; color: #B03A5B; font-weight: 800; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer; font-variant-numeric: tabular-nums; line-height: 1; transition: background .12s, border-color .12s, transform .12s; }
+.heart svg { fill: none; stroke: currentColor; stroke-width: 2.2; flex: none; }
+.heart.on { background: #FDE7EE; border-color: #D81B60; color: #C2185B; }
+.heart.on svg { fill: currentColor; }
+.heart:active { transform: scale(.93); }
+.heart.wait { opacity: .6; }
+.heart:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 .entry .no { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #EEF2F7; color: var(--navy); font-weight: 800; font-size: 19px; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
 .entry .body { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .entry .who { font-size: 16px; font-weight: 700; line-height: 1.3; }
@@ -85,9 +93,16 @@ section { margin-top: 26px; }
 .entry.on { border-color: var(--teal); background: var(--teal-bg); }
 .entry.on .no { background: var(--teal-d); color: #fff; }
 .entry.on .tick { background: var(--teal-d); border-color: var(--teal-d); color: #fff; }
-.list.full .entry:not(.on) { opacity: .55; }
+.list.full .entry:not(.on) .no, .list.full .entry:not(.on) .body, .list.full .entry:not(.on) .tick { opacity: .5; }
 .list.locked .entry { cursor: default; }
-.list.locked .entry:not(.on) { opacity: .6; }
+.list.locked .entry:not(.on) .tick { visibility: hidden; }
+.howto { font-size: 13px; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 6px; }
+.howto div { display: flex; gap: 8px; align-items: flex-start; }
+.howto i { flex: none; width: 22px; text-align: center; font-style: normal; font-weight: 800; }
+.howto i.h { color: #C2185B; } .howto i.c { color: var(--teal-d); }
+.howto small { display: block; color: var(--muted); font-size: 12px; }
+.howto .fine { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.45; border-top: 1px dashed var(--line); padding-top: 6px; }
+.howto .fine .en { display: block; }
 .empty { text-align: center; color: var(--muted); padding: 28px 0; font-size: 14px; }
 
 /* 투표 양식 */
@@ -181,6 +196,11 @@ footer b { color: var(--ink); }
 
   <section id="s-list">
     <div class="step"><i>2</i><div><h2>성과물 고르기 <span id="rule-ko">(최대 3개)</span></h2><p class="en" id="rule-en">Choose up to 3 different works</p></div></div>
+    <div class="howto">
+      <div><i class="h">♥</i><span><b>하트</b>를 누르면 좋아요 — 학번 없이, 성과물마다 한 번 (다시 누르면 취소)<small>Tap the heart to like — no ID needed, once per work (tap again to undo).</small></span></div>
+      <div><i class="c">✓</i><span><b>카드</b>를 누르면 투표할 성과물로 선택 — <span id="rule-ko2">최대 3개</span><small id="rule-en2">Tap a card to select it for your vote — up to 3.</small></span></div>
+      <div class="fine">좋아요는 중복을 막기 위해 기기 식별값과 접속 정보(IP·브라우저)를 원래 값을 알 수 없는 암호화 값으로만 저장하며, 시상 후 삭제합니다. <span class="en">For likes we store only irreversible hashes of a device ID and connection info (IP, browser) to prevent duplicates; deleted after the awards.</span></div>
+    </div>
     <div class="search">
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="번호·이름·과목 검색 / Search" aria-label="성과물 검색 Search">
       <button id="q-clear" type="button" aria-label="검색 지우기 Clear" hidden>✕</button>
@@ -231,7 +251,8 @@ footer b { color: var(--ink); }
   'use strict';
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const S = { cfg: {}, entries: [], byNo: new Map(), picks: [], min: 1, max: 3, api: '', server: 'checking', voted: null, busy: false, formInView: false };
+  const S = { cfg: {}, entries: [], byNo: new Map(), picks: [], min: 1, max: 3, api: '', server: 'checking', voted: null, busy: false, formInView: false,
+    likes: { counts: {}, mine: new Set(), pending: new Set(), loaded: false, maxPerDevice: 0 } };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* 사생활 보호 모드 */ } },
@@ -282,7 +303,7 @@ footer b { color: var(--ink); }
           const on = S.picks.includes(e.no);
           return `<label class="entry${on ? ' on' : ''}" data-no="${e.no}">
             <input type="checkbox" value="${e.no}"${on ? ' checked' : ''}${S.voted ? ' disabled' : ''} aria-label="${e.no}번 ${esc(e.who)}">
-            <span class="no">${e.no}</span>
+            <span class="left"><span class="no">${e.no}</span>${heartHtml(e.no)}</span>
             <span class="body"><span class="who">${esc(e.who)}</span>
               ${e.who_en && e.who_en !== e.who ? `<span class="who-en">${esc(e.who_en)}</span>` : ''}
               ${e.what ? `<span class="what">${esc(e.what)}</span>` : ''}
@@ -292,6 +313,63 @@ footer b { color: var(--ink); }
     }).join('');
     syncList();
   }
+  // ---------- 좋아요 ----------
+  const HEART = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+  function heartHtml(no) {
+    const on = S.likes.mine.has(no), n = S.likes.counts[no] || 0;
+    return `<button type="button" class="heart${on ? ' on' : ''}${S.likes.pending.has(no) ? ' wait' : ''}" data-like="${no}" aria-pressed="${on}" aria-label="${no}번 좋아요 Like${n ? ' ' + n : ''}">${HEART}<span>${n || ''}</span></button>`;
+  }
+  function syncLikes() {
+    for (const b of $('#list').querySelectorAll('.heart')) {
+      const no = Number(b.dataset.like), on = S.likes.mine.has(no), n = S.likes.counts[no] || 0;
+      b.classList.toggle('on', on); b.classList.toggle('wait', S.likes.pending.has(no));
+      b.setAttribute('aria-pressed', on); b.lastElementChild.textContent = n || '';
+    }
+  }
+  const saveLikes = () => store.set(S.cfg.STORAGE_KEY + '_likes', JSON.stringify([...S.likes.mine]));
+  async function loadLikes() {
+    try {
+      const r = await fetch(S.api + '/api/likes?device=' + encodeURIComponent(deviceId()), { cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok || !j.ok) return;
+      S.likes.counts = j.counts || {}; S.likes.maxPerDevice = j.maxPerDevice || 0; S.likes.loaded = true;
+      for (const no of S.likes.pending) { /* 누르는 중인 것은 그 응답이 정한다 */ if (S.likes.mine.has(no) && !(j.mine || []).includes(no)) S.likes.counts[no] = (S.likes.counts[no] || 0) + 1; }
+      S.likes.mine = new Set([...(j.mine || []), ...[...S.likes.pending].filter(no => S.likes.mine.has(no))]);
+      saveLikes(); syncLikes();
+    } catch { /* 수 표시 없이 둔다 */ }
+  }
+  async function toggleLike(no) {
+    const L = S.likes;
+    if (L.pending.has(no)) return;
+    if (S.server === 'checking' || S.server === 'down') return toast('투표 서버 준비 중이라 아직 좋아요를 누를 수 없어요', 'Likes are not available yet. Please try again soon.');
+    if (S.server === 'before') return toast('좋아요는 12월 7일(월)부터 누를 수 있어요', 'Likes open on Dec 7 (Mon).');
+    if (S.server === 'closed') return toast('마감되어 좋아요를 누를 수 없어요', 'Voting has closed.');
+    const on = !L.mine.has(no), before = L.counts[no] || 0;
+    L.pending.add(no);
+    if (on) L.mine.add(no); else L.mine.delete(no);
+    L.counts[no] = Math.max(0, before + (on ? 1 : -1));       // 먼저 화면에 반영하고, 실패하면 되돌린다
+    syncLikes();
+    let code = 'NETWORK', j = {};
+    try {
+      const r = await fetch(S.api + '/api/like', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ no, device: deviceId(), on }) });
+      j = await r.json().catch(() => ({}));
+      code = r.ok && j.ok ? 'OK' : (j.code || 'NETWORK');
+    } catch { code = 'NETWORK'; }
+    L.pending.delete(no);
+    if (code === 'OK') {
+      if (j.liked) L.mine.add(no); else L.mine.delete(no);
+      L.counts[no] = j.count;
+    } else {
+      if (on) L.mine.delete(no); else L.mine.add(no);
+      L.counts[no] = before;
+      if (code === 'LIKE_DEVICE_LIMIT') toast(`좋아요는 성과물 ${j.max}개까지 줄 수 있어요`, `You can like up to ${j.max} works.`);
+      else if (code === 'LIKE_NET_LIMIT') toast('이 네트워크에서는 이 성과물에 좋아요를 더 받을 수 없어요', 'Like limit reached for this work on your network.');
+      else if (code === 'CLOSED' || code === 'NOT_OPEN') { toast(...MSG[code]); checkServer(); }
+      else toast(...MSG.NETWORK);
+    }
+    saveLikes(); syncLikes();
+  }
+
   function syncList() {
     const list = $('#list');
     list.classList.toggle('full', !S.voted && S.picks.length >= S.max);
@@ -379,10 +457,13 @@ footer b { color: var(--ink); }
     else if (S.server === 'closed') notice('투표가 마감되었습니다. 참여해 주셔서 감사합니다.', 'Voting has closed. Thank you for taking part.');
     else notice('');
     update();
+    if (S.server !== 'down') loadLikes();
   }
   function rules() {
     $('#rule-ko').textContent = S.min === S.max ? `(${S.max}개)` : `(최대 ${S.max}개)`;
     $('#rule-en').textContent = S.min === S.max ? `Choose ${S.max} different works` : `Choose up to ${S.max} different works`;
+    $('#rule-ko2').textContent = S.min === S.max ? `${S.max}개` : `최대 ${S.max}개`;
+    $('#rule-en2').textContent = `Tap a card to select it for your vote — ${S.min === S.max ? '' : 'up to '}${S.max}.`;
   }
 
   const MSG = {
@@ -395,13 +476,15 @@ footer b { color: var(--ink); }
     NETWORK: ['연결에 실패했습니다. 잠시 뒤 다시 시도해 주세요.', 'Connection failed. Please try again in a moment.'],
   };
 
+  // 무작위 기기 ID 를 localStorage 와 쿠키 두 곳에 둔다(한쪽이 지워져도 같은 기기로 인식). 학번·이름과는 무관한 값.
   function deviceId() {
-    const k = S.cfg.STORAGE_KEY + '_device';
-    let d = store.get(k);
-    if (!d) {
-      d = crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-      store.set(k, d);
-    }
+    const k = S.cfg.STORAGE_KEY + '_device', ok = v => typeof v === 'string' && /^[0-9a-f-]{16,40}$/i.test(v);
+    let c = null;
+    try { c = (document.cookie.match(new RegExp('(?:^|; )' + k + '=([0-9a-fA-F-]{16,40})')) || [])[1]; } catch { /* 쿠키 차단 */ }
+    let d = [store.get(k), c].find(ok);
+    if (!d) d = crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (store.get(k) !== d) store.set(k, d);
+    if (c !== d) { try { document.cookie = `${k}=${d}; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`; } catch { /* 쿠키 차단 */ } }
     return d;
   }
 
@@ -468,11 +551,16 @@ footer b { color: var(--ink); }
       $('#list').innerHTML = '<p class="empty">목록을 불러오지 못했습니다. 새로고침해 주세요.<br><span class="en">Could not load the list. Please reload.</span></p>';
     }
     try { S.voted = JSON.parse(store.get(S.cfg.STORAGE_KEY) || 'null'); } catch { S.voted = null; }
+    try { S.likes.mine = new Set((JSON.parse(store.get(S.cfg.STORAGE_KEY + '_likes') || '[]') || []).map(Number).filter(n => S.byNo.has(n))); } catch { /* 없음 */ }
     if (S.voted) showDone(false); else renderList();
     update();
     checkServer();
   }
 
+  $('#list').addEventListener('click', e => {
+    const b = e.target.closest('[data-like]');
+    if (b) { e.preventDefault(); e.stopPropagation(); toggleLike(Number(b.dataset.like)); }   // 카드(투표 선택)까지 눌리지 않게
+  });
   $('#list').addEventListener('change', e => { if (e.target.matches('input[type=checkbox]')) toggle(Number(e.target.value)); });
   $('#picks').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) toggle(Number(b.dataset.rm)); });
   $('#q').addEventListener('input', renderList);

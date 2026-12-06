@@ -37,13 +37,20 @@ th { background: #EEF2F7; font-size: 12.5px; color: var(--muted); font-weight: 7
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td .who { font-weight: 700; }
 td small { display: block; color: var(--muted); font-size: 12px; }
-td.v { width: 34%; min-width: 110px; }
+td.v { width: 26%; min-width: 96px; }
 .barx { display: flex; align-items: center; gap: 8px; }
 .barx i { height: 14px; border-radius: 4px; background: var(--teal-d); min-width: 2px; }
 .barx b { font-variant-numeric: tabular-nums; font-size: 15px; }
 tr.top3 td { background: #FDF5E4; }
 tr.zero td { color: #8A97AB; }
 tr.zero .barx i { background: #C3CEDB; }
+.barx.like i { background: #D81B60; }
+td.l { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.l .hrt { color: #C2185B; font-weight: 800; }
+.tools select { height: 42px; border-radius: 10px; border: 1.5px solid #C3CEDB; background: #fff; font-weight: 700; font-size: 14px; padding: 0 10px; }
+.sortbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 24px 0 8px; }
+.sortbar h2 { margin: 0; }
+.sortbar select { height: 38px; border-radius: 10px; border: 1.5px solid #C3CEDB; background: #fff; font-weight: 700; font-size: 14px; padding: 0 10px; margin-left: auto; }
 .msg { margin-top: 16px; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600; background: #FDECEA; border: 1px solid #F3C4BE; color: #8E2A20; }
 .login { margin-top: 24px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 18px; max-width: 420px; }
 .login input { width: 100%; height: 46px; border: 1.5px solid #C3CEDB; border-radius: 10px; padding: 0 12px; margin: 8px 0; font-size: 15px; }
@@ -51,7 +58,7 @@ tr.zero .barx i { background: #C3CEDB; }
 .days { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .days span { background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
 .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
-@media (max-width: 560px) { .hide-s { display: none; } td.v { width: auto; } }
+@media (max-width: 560px) { .hide-s { display: none; } td.v { width: auto; min-width: 0; } .barx i { display: none; } th, td { padding: 8px 6px; } th { white-space: normal; } }
 </style>
 </head>
 <body>
@@ -71,24 +78,27 @@ tr.zero .barx i { background: #C3CEDB; }
   <div id="app" hidden>
     <div class="tools">
       <button class="pri" id="reload" type="button">새로고침</button>
-      <button id="csv1" type="button">집계 CSV 내려받기</button>
+      <button id="csv1" type="button">집계 CSV (득표·좋아요)</button>
       <button id="csv2" type="button">투표 원장 CSV</button>
       <label><input type="checkbox" id="auto" checked> 30초마다 자동 새로고침</label>
     </div>
     <div class="cards">
       <div class="cardx"><span>총 투표자 수</span><b id="voters">–</b><small>학번 기준 1인 1회</small></div>
       <div class="cardx"><span>총 득표수</span><b id="votes">–</b><small id="avg"></small></div>
+      <div class="cardx"><span>총 좋아요 수</span><b id="likes">–</b><small id="likedev"></small></div>
       <div class="cardx"><span>득표한 성과물</span><b id="voted">–</b><small id="of"></small></div>
       <div class="cardx"><span>마지막 투표</span><b class="sm" id="last">–</b><small id="first"></small></div>
     </div>
     <h2>날짜별 투표자</h2>
     <div class="days" id="days"></div>
-    <h2>성과물별 득표</h2>
+    <div class="sortbar"><h2>성과물별 득표 · 좋아요</h2>
+      <select id="sort" aria-label="정렬"><option value="votes">득표 순</option><option value="likes">좋아요 순</option><option value="no">번호 순</option></select></div>
     <table>
-      <thead><tr><th class="n">순위</th><th class="n">번호</th><th>학생·팀</th><th class="hide-s">과목 · 지도교수</th><th>득표</th></tr></thead>
+      <thead><tr><th class="n" id="th-rank">순위</th><th class="n">번호</th><th>학생·팀</th><th class="hide-s">과목 · 지도교수</th><th>득표</th><th>좋아요</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p class="note" id="dev"></p>
+    <p class="note" id="likenote"></p>
     <p class="note">학번은 해시로만 저장되어 이 화면과 CSV 어디에도 원래 학번은 나오지 않습니다. 투표 원장 CSV에는 이름·투표 시각·선택 번호가 들어 있으니 시상 후 삭제하세요.</p>
   </div>
 </div>
@@ -97,7 +107,7 @@ tr.zero .barx i { background: #C3CEDB; }
   'use strict';
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let api = '', key = '', entries = [], timer;
+  let api = '', key = '', entries = [], timer, last = null;
   const kst = iso => iso ? new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '–';
 
   // 키는 주소의 # 뒤(서버로 전송되지 않는 부분)에서 읽고, 읽은 뒤에는 주소창에서 지운다
@@ -132,21 +142,32 @@ tr.zero .barx i { background: #C3CEDB; }
     }
   }
   function render(j) {
-    const votes = new Map(j.tallies.map(x => [x.no, x.votes]));
+    last = j;
+    const votes = new Map(j.tallies.map(x => [x.no, x.votes])), likes = new Map((j.likes || []).map(x => [x.no, x.likes]));
     const known = new Set(entries.map(e => e.no));
-    const list = entries.map(e => ({ ...e, votes: votes.get(e.no) || 0 }));
-    for (const x of j.tallies) if (!known.has(x.no)) list.push({ no: x.no, who: '(목록에 없는 번호)', votes: x.votes });
-    list.sort((a, b) => b.votes - a.votes || a.no - b.no);
-    const max = Math.max(1, ...list.map(e => e.votes));
+    const list = entries.map(e => ({ ...e, votes: votes.get(e.no) || 0, likes: likes.get(e.no) || 0 }));
+    for (const no of new Set([...votes.keys(), ...likes.keys()])) if (!known.has(no)) list.push({ no, who: '(목록에 없는 번호)', votes: votes.get(no) || 0, likes: likes.get(no) || 0 });
+    const sort = $('#sort').value, metric = sort === 'likes' ? 'likes' : 'votes', other = metric === 'likes' ? 'votes' : 'likes';
+    // 순위는 고른 기준(득표 또는 좋아요)으로 매긴다. 같은 수면 같은 순위. 번호 순으로 볼 때는 득표 순위를 보여 준다.
+    const ranked = [...list].sort((a, b) => b[metric] - a[metric] || a.no - b.no), rankOf = new Map();
     let rank = 0, prev = null;
-    $('#rows').innerHTML = list.map((e, i) => {
-      if (e.votes !== prev) { rank = i + 1; prev = e.votes; }
-      const cls = e.votes === 0 ? 'zero' : (rank <= 3 ? 'top3' : '');
-      return `<tr class="${cls}"><td class="n">${e.votes ? rank : '–'}</td><td class="n"><b>${e.no}</b></td>
+    ranked.forEach((e, i) => { if (e[metric] !== prev) { rank = i + 1; prev = e[metric]; } rankOf.set(e.no, rank); });
+    if (sort === 'no') list.sort((a, b) => a.no - b.no); else list.sort((a, b) => b[metric] - a[metric] || b[other] - a[other] || a.no - b.no);
+    const maxV = Math.max(1, ...list.map(e => e.votes)), maxL = Math.max(1, ...list.map(e => e.likes));
+    $('#th-rank').textContent = metric === 'likes' ? '좋아요 순위' : '득표 순위';
+    $('#rows').innerHTML = list.map(e => {
+      const r = rankOf.get(e.no), cls = e[metric] === 0 ? 'zero' : (r <= 3 ? 'top3' : '');
+      const vCell = metric === 'votes' ? `<div class="barx"><i style="width:${(e.votes / maxV * 70).toFixed(1)}%"></i><b>${e.votes}</b></div>` : `<b>${e.votes}</b>`;
+      const lCell = metric === 'likes' ? `<div class="barx like"><i style="width:${(e.likes / maxL * 70).toFixed(1)}%"></i><b>${e.likes}</b></div>` : `<span class="hrt">♥</span> <b>${e.likes}</b>`;
+      return `<tr class="${cls}"><td class="n">${e[metric] ? r : '–'}</td><td class="n"><b>${e.no}</b></td>
         <td><span class="who">${esc(e.who)}</span>${e.who_en && e.who_en !== e.who ? `<small>${esc(e.who_en)}</small>` : ''}${e.what ? `<small>${esc(e.what)}</small>` : ''}</td>
         <td class="hide-s">${esc(e.course || '')}<small>${esc(e.prof || '')}</small></td>
-        <td class="v"><div class="barx"><i style="width:${(e.votes / max * 78).toFixed(1)}%"></i><b>${e.votes}</b></div></td></tr>`;
+        <td class="${metric === 'votes' ? 'v' : 'l'}">${vCell}</td><td class="${metric === 'likes' ? 'v' : 'l'}">${lCell}</td></tr>`;
     }).join('');
+    $('#likes').textContent = j.totalLikes ?? '–';
+    $('#likedev').textContent = j.likeDevices ? `누른 기기 ${j.likeDevices}대` : '학번 없이 누르는 좋아요';
+    const L = j.likeLimits || {}, lim = v => (v ? v + '개' : '제한 없음');
+    $('#likenote').textContent = `좋아요 중복 방지: 기기 1대는 성과물마다 1번. 추가 상한 — 기기 1대가 줄 수 있는 성과물 ${lim(L.perDevice)}, 같은 IP·브라우저가 한 성과물에 ${lim(L.perIpUa)}, 같은 IP 가 한 성과물에 ${lim(L.perIp)}. (worker/wrangler.jsonc 의 LIKE_MAX_* 로 조절)`;
     $('#voters').textContent = j.totalVoters; $('#votes').textContent = j.totalVotes;
     $('#avg').textContent = j.totalVoters ? `1인 평균 ${(j.totalVotes / j.totalVoters).toFixed(2)}표` : '';
     $('#voted').textContent = j.tallies.length; $('#of').textContent = `전체 ${entries.length}건 중`;
@@ -170,7 +191,8 @@ tr.zero .barx i { background: #C3CEDB; }
 
   $('#login').addEventListener('submit', e => { e.preventDefault(); key = $('#key').value.trim(); try { sessionStorage.setItem('uc_vote_admin', key); } catch {} $('#key').value = ''; load(); });
   $('#reload').addEventListener('click', load);
-  $('#csv1').addEventListener('click', () => download('/api/admin/export.csv', 'uc_vote_results.csv'));
+  $('#csv1').addEventListener('click', () => download('/api/admin/export.csv' + ($('#sort').value === 'likes' ? '?sort=likes' : ''), 'uc_vote_results.csv'));
+  $('#sort').addEventListener('change', () => { if (last) render(last); });
   $('#csv2').addEventListener('click', () => download('/api/admin/export.csv?type=ballots', 'uc_vote_ballots.csv'));
   $('#auto').addEventListener('change', schedule);
 
