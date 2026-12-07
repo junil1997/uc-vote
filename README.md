@@ -95,6 +95,18 @@ python tools/make_entry_media.py            # 없는 것만 만든다 (--force �
 `D:/hf_work/uc_official2/entries_full.json` 의 번호별 원본 영상을 480p 로 줄여 `docs/media/e/NN.mp4`, 대표 화면 `NN.jpg`, 목록 `index.json` 을 만든다.
 화면은 `index.json` 에 있는 번호에만 '영상 보기' 단추를 붙인다. 영상을 바꾼 뒤에는 `docs/config.json` 의 `ENTRY_MEDIA_V` 숫자를 올린다.
 
+### 칸마다 원본 자료(PDF) 붙이기
+```
+python tools/make_entry_files.py            # docs/media/f 를 통째로 다시 만든다
+```
+`tools/files.json` 에 적은 원본 PDF(키는 공식 목록의 원래 번호, 파일은 `src_dir` 폴더)를 읽어
+`docs/media/f/NN.pdf`(내려받기용), `NN/pXX.jpg`(화면에서 넘겨 보기용), `index.json` 을 만들고 `ENTRY_FILES_V` 를 올린다.
+화면은 `index.json` 에 있는 번호에만 '원본 보기' 단추를 붙인다. 번호가 바뀌면 다시 실행하면 된다.
+
+- **학번은 반드시 지운다.** 학번이 투표 본인 확인에 쓰이기 때문이다. 도구가 글자째 지우고, 남아 있으면 멈춘다.
+- 개인 전화번호·메일·주소는 `remove_values_of` 에 항목 이름을 적어 값만 지운다. 지울 값 자체는 저장소에 적지 않는다.
+- 사진 속에 박힌 학번·연락처는 도구가 찾지 못한다. 새 자료를 올리기 전에 쪽 이미지를 눈으로 확인한다.
+
 ### 영상 연결하기
 ```
 node tools/set_video.mjs "https://youtu.be/영상ID"            # 유튜브(일부공개)

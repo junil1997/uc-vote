@@ -122,6 +122,24 @@ section { margin-top: 26px; }
 .cbtn { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; transition: border-color .12s, background .12s; }
 .cbtn svg { fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
 .cbtn b { font-variant-numeric: tabular-nums; color: #6B4FBB; }
+/* 원본 보기: 칸의 단추와, 화면을 덮는 넘겨 보기 창 */
+.fbtn { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; transition: border-color .12s, background .12s; }
+.fbtn svg { fill: none; stroke: var(--teal-d); stroke-width: 2; stroke-linejoin: round; flex: none; }
+.fbtn small { color: var(--muted); font-weight: 600; font-size: 11.5px; margin-left: 3px; }
+.fbtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.howto i.f { color: var(--teal-d); }
+.fview { position: fixed; inset: 0; z-index: 90; background: #0B1B33; display: flex; flex-direction: column; }
+.fview[hidden] { display: none; }
+.fview .fhead { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--navy); color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); z-index: 1; }
+.fview .ft { flex: 1; min-width: 0; }
+.fview .ft b { display: block; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fview .ft small { display: block; font-size: 11.5px; color: rgba(255, 255, 255, .78); font-variant-numeric: tabular-nums; }
+.fview .fdl { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 10px; background: var(--gold); color: var(--navy); font-weight: 800; font-size: 13px; text-decoration: none; white-space: nowrap; }
+.fview .fdl small { font-weight: 700; font-size: 11px; opacity: .8; }
+.fview .fx { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.fview .fdl:focus-visible, .fview .fx:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.fview .fbody { position: relative; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 10px 0 max(24px, env(safe-area-inset-bottom)); outline: 0; }
+.fview .fbody img { display: block; width: min(100%, 1100px); height: auto; margin: 0 auto 8px; background: #fff; }
 .cbtn.on { border-color: #6B4FBB; background: #F3EFFC; }
 .cbtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 .cbox { margin-top: 6px; background: #fff; border: 1.5px solid #D9CFF3; border-radius: 14px; padding: 12px; }
@@ -271,6 +289,7 @@ footer b { color: var(--ink); }
     <div class="step"><i>2</i><div><h2>성과물 고르기 <span id="rule-ko">(최대 3개)</span></h2><p class="en" id="rule-en">Choose up to 3 different works</p></div></div>
     <div class="howto">
       <div><i class="w">▶</i><span><b>영상 보기</b>를 누르면 그 성과물 영상만 따로 재생<small>Tap “Watch” on a card to play that work’s own video.</small></span></div>
+      <div><i class="f">▤</i><span><b>원본 보기</b>가 있는 칸은 학생이 만든 원본 자료를 넘겨 보고 PDF로 받기<small>Cards with “Original” let you read the students’ original file and download it as a PDF.</small></span></div>
       <div><i class="h">♥</i><span><b>하트</b>를 누르면 좋아요 — 학번 없이, 성과물마다 한 번 (다시 누르면 취소)<small>Tap the heart to like — no ID needed, once per work (tap again to undo).</small></span></div>
       <div><i class="m">✎</i><span><b>댓글</b>을 누르면 응원·의견 남기기 — 학생은 학번·이름, 교수는 사번·비밀번호(직접 정한 4자리)·이름<small>Tap “Comments” to leave a message — students: ID and name; professors: staff ID, a 4-digit PIN you choose, and name.</small></span></div>
       <div><i class="c">✓</i><span><b>카드</b>를 누르면 투표할 성과물로 선택 — <span id="rule-ko2">최대 3개</span><small id="rule-en2">Tap a card to select it for your vote — up to 3.</small></span></div>
@@ -326,6 +345,7 @@ footer b { color: var(--ink); }
   const S = { cfg: {}, entries: [], byNo: new Map(), picks: [], min: 1, max: 3, api: '', server: 'checking', voted: null, busy: false, formInView: false,
     likes: { counts: {}, mine: new Set(), pending: new Set(), loaded: false, maxPerDevice: 0 },
     media: {}, mediaBase: 'media/e/', mediaV: '', playing: null,
+    files: {}, filesBase: 'media/f/', filesV: '',
     me: { role: 'student', id: '', name: '', code: '' },   // 본인 정보: 이 화면이 열려 있는 동안만 기억한다(저장하지 않음)
     cm: { counts: {}, open: null, items: [], busy: false, edit: false, maxLen: 300 } };
   const store = {
@@ -393,7 +413,7 @@ footer b { color: var(--ink); }
             <span class="body"><span class="grp">${esc([e.course, e.prof].filter(Boolean).join(' · '))}</span><span class="who">${esc(e.who)}</span>
               ${e.who_en && e.who_en !== e.who ? `<span class="who-en">${esc(e.who_en)}</span>` : ''}
               ${e.what ? `<span class="what">${esc(e.what)}</span>` : ''}
-              ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}<span class="acts">${watchHtml(e.no)}${cbtnHtml(e.no)}${vcntHtml(e.no)}</span></span>
+              ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}<span class="acts">${watchHtml(e.no)}${fileHtml(e.no)}${cbtnHtml(e.no)}${vcntHtml(e.no)}</span></span>
             <span class="tick" aria-hidden="true">✓</span></label>`;
         }).join('') + '</div>';
     }).join('');
@@ -437,6 +457,50 @@ footer b { color: var(--ink); }
     const p = v.play(); if (p && p.catch) p.catch(() => { /* 자동 재생이 막히면 재생 단추로 */ });
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+
+  // ---------- 원본 보기 (media/f: 쪽 이미지로 넘겨 보고, PDF 로 내려받는다) ----------
+  const DOC = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h7M9 17h7"/></svg>';
+  function fileHtml(no) {
+    const f = S.files[no];
+    if (!f) return '';
+    return `<button type="button" class="fbtn" data-file="${no}" aria-label="${no}번 원본 자료 보기 View the original file, ${f.p} pages">${DOC}<span>원본 보기<small>Original · ${f.p}쪽</small></span></button>`;
+  }
+  function openFile(no) {
+    const f = S.files[no], e = S.byNo.get(no);
+    if (!f || !e) return;
+    for (const v of document.querySelectorAll('video')) v.pause();
+    let box = $('#fview');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'fview'; box.className = 'fview';
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '원본 자료 Original file');
+      document.body.appendChild(box);
+    }
+    const base = S.filesBase + pad2(no), team = String(e.who || '').split(' · ')[0].trim(), n = Number(f.p) || 0, imgs = [];
+    for (let i = 1; i <= n; i++) imgs.push(`<img ${i > 2 ? 'loading="lazy" ' : ''}decoding="async" width="${Number(f.w) || 1600}" height="${Number(f.h) || 900}" alt="${i}쪽 Page ${i}" src="${esc(base + '/p' + pad2(i) + '.jpg' + S.filesV)}">`);
+    box.innerHTML = `<div class="fhead"><div class="ft"><b>${no}번 · ${esc(e.who)}</b><small>원본 자료 Original file · <span data-fpg>1</span> / ${n}</small></div>
+      <a class="fdl" href="${esc(base + '.pdf' + S.filesV)}" download="${esc(no + '번_' + team + '_원본.pdf')}" target="_blank" rel="noopener" aria-label="PDF 내려받기 Download PDF">PDF 받기${f.mb ? `<small>${esc(f.mb)}MB</small>` : ''}</a>
+      <button type="button" class="fx" aria-label="닫기 Close">✕</button></div><div class="fbody" tabindex="0">${imgs.join('')}</div>`;
+    box.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    const body = box.querySelector('.fbody'), pg = box.querySelector('[data-fpg]');
+    body.addEventListener('scroll', () => {   // 지금 보고 있는 쪽 번호
+      const mid = body.scrollTop + body.clientHeight / 2; let k = 1;
+      for (let i = 0; i < body.children.length; i++) { if (body.children[i].offsetTop <= mid) k = i + 1; else break; }
+      pg.textContent = k;
+    }, { passive: true });
+    box.querySelector('.fx').addEventListener('click', () => closeFile(false));
+    try { history.pushState({ fv: no }, ''); } catch { /* 뒤로 가기로 닫기는 못 쓰지만 닫기 단추는 된다 */ }
+    body.focus({ preventScroll: true });
+  }
+  function closeFile(fromPop) {
+    const box = $('#fview');
+    if (!box || box.hidden) return;
+    box.hidden = true; box.innerHTML = '';
+    document.documentElement.style.overflow = '';
+    if (!fromPop && history.state && history.state.fv) history.back();   // 열 때 쌓은 기록을 되돌린다
+  }
+  window.addEventListener('popstate', () => closeFile(true));   // 휴대폰 뒤로 가기 = 창 닫기
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFile(false); });
 
   // ---------- 조회수 (영상을 재생하면 1회, 같은 기기는 성과물마다 1번. 0번 = 종합영상) ----------
   const V = { counts: null, sent: null };
@@ -899,6 +963,11 @@ footer b { color: var(--ink); }
       S.mediaV = S.cfg.ENTRY_MEDIA_V ? '?v=' + encodeURIComponent(S.cfg.ENTRY_MEDIA_V) : '';
       try { const m = await getJson(S.mediaBase + 'index.json'); for (const k of Object.keys(m)) if (S.byNo.has(Number(k))) S.media[Number(k)] = m[k]; } catch { S.media = {}; }
     }
+    if (S.cfg.ENTRY_FILES) {   // 칸마다 원본 자료: media/f/index.json 에 있는 번호만 단추가 붙는다
+      S.filesBase = String(S.cfg.ENTRY_FILES).replace(/\/*$/, '/');
+      S.filesV = S.cfg.ENTRY_FILES_V ? '?v=' + encodeURIComponent(S.cfg.ENTRY_FILES_V) : '';
+      try { const m = await getJson(S.filesBase + 'index.json'); for (const k of Object.keys(m)) if (S.byNo.has(Number(k))) S.files[Number(k)] = m[k]; } catch { S.files = {}; }
+    }
     try { S.voted = JSON.parse(store.get(S.cfg.STORAGE_KEY) || 'null'); } catch { S.voted = null; }
     try { S.likes.mine = new Set((JSON.parse(store.get(S.cfg.STORAGE_KEY + '_likes') || '[]') || []).map(Number).filter(n => S.byNo.has(n))); } catch { /* 없음 */ }
     if (S.voted) showDone(false); else renderList();
@@ -909,6 +978,8 @@ footer b { color: var(--ink); }
   $('#list').addEventListener('click', e => {
     const w = e.target.closest('[data-watch]');
     if (w) { e.preventDefault(); e.stopPropagation(); openPlayer(Number(w.dataset.watch)); return; }
+    const f = e.target.closest('[data-file]');
+    if (f) { e.preventDefault(); e.stopPropagation(); openFile(Number(f.dataset.file)); return; }
     const c = e.target.closest('[data-cm]');
     if (c) { e.preventDefault(); e.stopPropagation(); openComments(Number(c.dataset.cm)); return; }
     if (e.target.closest('[data-cclose]')) return closeComments();

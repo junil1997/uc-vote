@@ -8,5 +8,7 @@
   "MIN_VOTES": 1,
   "MAX_VOTES": 3,
   "STORAGE_KEY": "uc_vote_2026_2",
-  "LIST_V": "2"
+  "LIST_V": "2",
+  "ENTRY_FILES": "media/f/",
+  "ENTRY_FILES_V": "1796643869"
 }
