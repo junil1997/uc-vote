@@ -9,7 +9,7 @@
   "assets": { "directory": "../docs", "binding": "ASSETS", "run_worker_first": ["/api/*", "/media/*"] },
   "d1_databases": [
     // database_id 는 tools/deploy_backend.mjs 가 채운다 (로컬 개발에는 필요 없음)
-    { "binding": "DB", "database_name": "uc-vote", "database_id": "00000000-0000-0000-0000-000000000000" }
+    { "binding": "DB", "database_name": "uc-vote", "database_id": "10e993aa-224a-4cc7-b0b1-97cc520ae41e" }
   ],
   "vars": {
     "MIN_VOTES": "1",
