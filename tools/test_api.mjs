@@ -1,5 +1,5 @@
 // 투표 API 동작 점검 (로컬 `wrangler dev` 또는 배포된 서버)
-//   node tools/test_api.mjs [API 주소]      기본값 http://127.0.0.1:8787
+//   node tools/test_api.mjs [API 주소]      기본값 http://127.0.0.1:8787   (투표 · 좋아요 · 교수 투표 · 댓글)
 // 주의: 실제 투표 기록을 남긴다. 운영 서버에는 쓰지 말 것(로컬 전용). 관리자 키는 worker/.dev.vars(로컬 시험용)에서 읽는다.
 import fs from 'fs';
 import path from 'path';
@@ -70,7 +70,9 @@ ok('집계: 1번 +2, 7번 +1, 10번 +1, 68번 +1, 4번 0', diff(1) === 2 && diff
 let c = await admin('/api/admin/export.csv');
 const bytes = new Uint8Array(await c.arrayBuffer());            // text() 는 BOM 을 떼어 버리므로 바이트로 확인
 let text = new TextDecoder().decode(bytes);
-ok('집계 CSV: BOM(엑셀 한글)·머리글·68건', c.status === 200 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF && text.includes('득표순위,번호,득표수,좋아요수') && text.split('\r\n').length >= 70, text.split('\r\n').length + ' lines');
+const rows = text.split('\r\n').filter(l => /^\d+,\d+,/.test(l)).length;
+const nEntries = await fetch(API + '/entries.json').then(x => x.json()).then(j => (Array.isArray(j) ? j : j.entries).length).catch(() => 0);
+ok(`집계 CSV: BOM(엑셀 한글)·머리글·성과물 ${nEntries}건`, c.status === 200 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF && text.includes('득표순위,번호,득표수,학생 표,교수 표,좋아요수,좋아요순위,댓글수') && rows === nEntries && rows >= 50, rows + ' rows');
 c = await admin('/api/admin/export.csv?type=ballots'); text = await c.text();
 ok('원장 CSV: 원래 학번이 들어 있지 않음', c.status === 200 && text.includes('시험 일') && !text.includes(sid(1)));
 ok('CSV: 키 없이는 401', (await admin('/api/admin/export.csv', '')).status === 401);
@@ -163,16 +165,136 @@ try {
   ok('집계: 좋아요는 투표 수에 섞이지 않음', res.totalVotes === after.totalVotes && res.totalVoters === after.totalVoters);
   let lc = await (await admin('/api/admin/export.csv')).text();
   const row40 = lc.split('\r\n').find(l => l.split(',')[1] === '40');
-  ok('집계 CSV: 좋아요수·좋아요순위 열 포함', lc.includes('득표순위,번호,득표수,좋아요수,좋아요순위') && row40 && Number(row40.split(',')[3]) === b(40) + 2 && lc.includes('총 좋아요 수'), row40);
+  ok('집계 CSV: 좋아요수·좋아요순위 열 포함', lc.includes('득표순위,번호,득표수,학생 표,교수 표,좋아요수,좋아요순위') && row40 && Number(row40.split(',')[5]) === b(40) + 2 && lc.includes('총 좋아요 수'), row40);
   lc = await (await admin('/api/admin/export.csv?sort=likes')).text();
   const first = lc.split('\r\n')[1].split(',');
-  ok('집계 CSV ?sort=likes: 좋아요 1위가 첫 줄', Number(first[1]) === res.likes[0].no && Number(first[3]) === res.likes[0].likes && first[4] === '1', first.slice(0, 5).join(','));
+  ok('집계 CSV ?sort=likes: 좋아요 1위가 첫 줄', Number(first[1]) === res.likes[0].no && Number(first[5]) === res.likes[0].likes && first[6] === '1', first.slice(0, 7).join(','));
   ok('좋아요 기록에 원래 기기 ID·IP 가 응답으로 나오지 않음', !JSON.stringify(res).includes(dev(1)) && !JSON.stringify(res).includes('127.0.0.1'));
 } finally {
   for (const [no, device] of made) await likeReq(no, device, false);
   const end = await likesOf();
   const clean = Object.keys({ ...end.counts, ...base.counts }).every(no => (end.counts[no] || 0) === (base.counts[no] || 0));
   ok(`뒷정리: 시험 좋아요 ${made.length}건 취소 후 수가 처음과 같음`, clean);
+}
+
+// ================= 교수(사번·비밀번호·이름) =================
+console.log('\n--- 교수 투표 ---');
+const PROF = (fs.readFileSync(path.join(ROOT, 'worker', '.dev.vars'), 'utf8').match(/^PROF_CODE="?([^"\r\n]+)/m) || [])[1];
+const staff = n => `P${tag}${n}`;
+if (!PROF) console.log('SKIP  worker/.dev.vars 에 PROF_CODE 가 없어 교수 점검을 건너뜀');
+else {
+  const t0 = await (await admin('/api/admin/results')).json();
+  ok('status: 교수 비밀번호 설정됨', st.prof === true && st.comments === true);
+  let v = await post({ role: 'prof', staffId: staff(1), password: 'x' + PROF, name: '시험 교수', choices: [1] });
+  ok('교수: 틀린 비밀번호 403 BAD_PROF_CODE', v.status === 403 && v.j.code === 'BAD_PROF_CODE', v.status + ' ' + v.j.code);
+  v = await post({ role: 'prof', staffId: staff(1), name: '시험 교수', choices: [1] });
+  ok('교수: 비밀번호 없음 403', v.status === 403 && v.j.code === 'BAD_PROF_CODE');
+  v = await post({ role: 'prof', password: PROF, name: '시험 교수', choices: [1] });
+  ok('교수: 사번 없음 400 BAD_STAFF_ID', v.status === 400 && v.j.code === 'BAD_STAFF_ID', v.status + ' ' + v.j.code);
+  v = await post({ role: 'prof', staffId: staff(1), password: PROF, name: ' ', choices: [1] });
+  ok('교수: 이름 없음 400 BAD_NAME', v.status === 400 && v.j.code === 'BAD_NAME');
+  v = await post({ role: 'prof', staffId: staff(1), password: PROF, name: '시험 교수', choices: [1, 2] });
+  ok('교수: 사번·비밀번호·이름으로 투표 200', v.status === 200 && v.j.ok, JSON.stringify(v.j));
+  v = await post({ role: 'prof', staffId: staff(1), password: PROF, name: '시험 교수', choices: [3] });
+  ok('교수: 같은 사번 재투표 409', v.status === 409 && v.j.code === 'ALREADY_VOTED');
+  v = await post({ studentId: staff(1), name: '학생인 척', choices: [4] });
+  ok('같은 번호라도 학생 학번과 교수 사번은 따로 센다(학생 투표 200)', v.status === 200, v.status + ' ' + (v.j.code || ''));
+  const t1 = await (await admin('/api/admin/results')).json();
+  const zero = { votes: 0, prof: 0, student: 0 };
+  const row = no => t1.tallies.find(x => x.no === no) || zero, row0 = no => t0.tallies.find(x => x.no === no) || zero;
+  ok('집계: 교수 투표자 +1, 학생 투표자 +1', t1.profVoters - t0.profVoters === 1 && t1.studentVoters - t0.studentVoters === 1 && t1.totalVoters - t0.totalVoters === 2, `교수 ${t0.profVoters}→${t1.profVoters}, 학생 ${t0.studentVoters}→${t1.studentVoters}`);
+  ok('집계: 1번 교수 표 +1 · 학생 표 그대로, 합계 = 학생 + 교수', row(1).prof - row0(1).prof === 1 && row(1).student === row0(1).student && t1.tallies.every(x => x.votes === x.prof + x.student));
+  const led = await (await admin('/api/admin/export.csv?type=ballots')).text();
+  ok('원장 CSV: 구분(교수) 표시, 사번·비밀번호 원문 없음', led.includes(',교수,시험 교수,') && !led.includes(staff(1)) && !led.includes(PROF));
+}
+
+// ================= 댓글 =================
+// 시험이 끝나면 넣은 댓글을 모두 지운다.
+console.log('\n--- 댓글 ---');
+const cdev = n => `00000000-0000-4000-9000-${tag}${String(n).padStart(6, '0')}`;
+const cpost = (body, headers = {}) => fetch(API + '/api/comment', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })
+  .then(async r => ({ status: r.status, j: await r.json().catch(() => ({})) }));
+const clist = async (no, device) => (await fetch(API + `/api/comments?no=${no}` + (device ? '&device=' + device : ''))).json();
+const ccount = async no => (await (await fetch(API + '/api/comments')).json()).counts[no] || 0;
+const adminPost = (p, body) => fetch(API + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY }, body: JSON.stringify(body) });
+const cmade = [];
+const c0 = await (await fetch(API + '/api/comments')).json();
+const cb = no => c0.counts[no] || 0;
+ok('댓글 수 조회: 열림 상태 + 글자 수 상한', c0.ok && c0.state === 'open' && typeof c0.counts === 'object' && c0.maxLen >= 50, JSON.stringify({ maxLen: c0.maxLen }));
+try {
+  let k = await cpost({ no: 40, text: '  잘 봤습니다!\n\n\n\n발표가   좋았어요  ', studentId: sid(21), name: '댓글 학생', device: cdev(1) });
+  if (k.j.item) cmade.push(k.j.item.id);
+  ok('학생 댓글 200 (학번·이름), 수 +1', k.status === 200 && k.j.ok && k.j.count === cb(40) + 1 && k.j.item.role === 'student' && k.j.item.name === '댓글 학생', JSON.stringify(k.j));
+  ok('댓글 본문: 앞뒤 공백 정리', k.j.item && k.j.item.text.startsWith('잘 봤습니다!') && k.j.item.text.endsWith('좋았어요'), JSON.stringify(k.j.item && k.j.item.text));
+  if (PROF) {
+    k = await cpost({ no: 40, text: '수고 많았습니다.', role: 'prof', staffId: staff(2), password: PROF, name: '댓글 교수', device: cdev(2) });
+    if (k.j.item) cmade.push(k.j.item.id);
+    ok('교수 댓글 200 (사번·비밀번호·이름) → 구분 prof', k.status === 200 && k.j.item.role === 'prof' && k.j.count === cb(40) + 2, JSON.stringify(k.j));
+    k = await cpost({ no: 40, text: '가짜 교수', role: 'prof', staffId: staff(3), password: 'x' + PROF, name: '가짜 교수', device: cdev(3) });
+    ok('교수 댓글: 틀린 비밀번호 403, 기록 안 됨', k.status === 403 && k.j.code === 'BAD_PROF_CODE' && await ccount(40) === cb(40) + 2);
+  }
+  let li = await clist(40, cdev(1));
+  const mineRow = li.items.find(x => x.name === '댓글 학생' && cmade.includes(x.id));
+  ok('목록: 최신 순, 내 기기의 댓글에만 mine', li.ok && li.items[0].id > li.items[li.items.length - 1].id - 1 && mineRow && mineRow.mine === true && li.items.filter(x => x.mine).length === 1);
+  ok('목록에 학번·사번·해시·기기 ID 가 나오지 않음', !JSON.stringify(li).includes(sid(21)) && !JSON.stringify(li).includes(staff(2)) && !JSON.stringify(li).includes(cdev(1)) && li.items.every(x => Object.keys(x).sort().join() === 'at,id,mine,name,role,text'), Object.keys(li.items[0]).join());
+
+  for (const [name, body, status, code] of [
+    ['내용 없음', { no: 40, text: '   ', studentId: sid(22), name: '가나' }, 400, 'BAD_TEXT'],
+    ['너무 긴 내용', { no: 40, text: '가'.repeat(c0.maxLen + 1), studentId: sid(22), name: '가나' }, 400, 'BAD_TEXT'],
+    ['없는 번호', { no: 9999, text: '안녕', studentId: sid(22), name: '가나' }, 400, 'BAD_ENTRY'],
+    ['목록에서 뺀 번호(30)', { no: 30, text: '안녕', studentId: sid(22), name: '가나' }, 400, 'BAD_ENTRY'],
+    ['학번 없음', { no: 40, text: '안녕', name: '가나' }, 400, 'BAD_ID'],
+    ['이름 없음', { no: 40, text: '안녕', studentId: sid(22) }, 400, 'BAD_NAME'],
+  ]) { const x = await cpost(body); ok(`댓글 거절: ${name} → ${status} ${code}`, x.status === status && x.j.code === code, x.status + ' ' + x.j.code); }
+  k = await cpost({ no: 40, text: '남의 사이트', studentId: sid(22), name: '가나' }, { Origin: 'https://evil.example' });
+  ok('허용되지 않은 사이트에서 온 댓글 403', k.status === 403);
+
+  const lim = (await (await admin('/api/admin/results')).json()).commentLimits;
+  if (lim && lim.perEntry > 0 && lim.perEntry <= 10) {
+    const burst = await Promise.all(Array.from({ length: lim.perEntry + 3 }, (_, i) => cpost({ no: 41, text: '여러 번 ' + i, studentId: sid(23), name: '도배 학생', device: cdev(4) })));
+    burst.forEach(x => x.j.item && cmade.push(x.j.item.id));
+    const won = burst.filter(x => x.status === 200).length, over = burst.filter(x => x.status === 429 && x.j.code === 'COMMENT_ENTRY_LIMIT').length;
+    ok(`한 사람이 한 성과물에 ${lim.perEntry + 3}건 동시 → ${lim.perEntry}건만 기록, 나머지 429`, won === lim.perEntry && over === 3 && await ccount(41) === cb(41) + lim.perEntry, `200×${won}, 429×${over}`);
+    k = await cpost({ no: 42, text: '다른 성과물', studentId: sid(23), name: '도배 학생', device: cdev(4) });
+    if (k.j.item) cmade.push(k.j.item.id);
+    ok('상한은 성과물마다 따로(다른 성과물에는 가능)', k.status === 200);
+  } else console.log('SKIP  한 성과물당 댓글 수 상한 (관리자 집계에 commentLimits 가 없거나 큼)');
+
+  // 내 댓글 지우기: 쓴 기기만
+  const myId = mineRow.id;
+  let dl = await fetch(API + '/api/comment/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: myId, device: cdev(9) }) });
+  ok('다른 기기는 지울 수 없음 404 NOT_YOURS', dl.status === 404 && (await dl.json()).code === 'NOT_YOURS');
+  dl = await fetch(API + '/api/comment/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: myId }) });
+  ok('기기 ID 없이 지우기 400', dl.status === 400);
+  const n1 = await ccount(40);
+  dl = await fetch(API + '/api/comment/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: myId, device: cdev(1) }) });
+  const dj = await dl.json();
+  ok('쓴 기기는 지울 수 있음, 수 -1', dl.status === 200 && dj.ok && dj.no === 40 && dj.count === n1 - 1 && !(await clist(40)).items.some(x => x.id === myId), JSON.stringify(dj));
+
+  // 관리자: 목록·숨기기·지우기·CSV
+  ok('관리자 댓글 목록: 키 없이는 401', (await fetch(API + '/api/admin/comments')).status === 401);
+  const al = await (await admin('/api/admin/comments')).json();
+  const target = al.items.find(x => cmade.includes(x.id) && x.no === 41);
+  ok('관리자 댓글 목록: 시험 댓글이 보이고 원래 학번은 없음', al.ok && !!target && !JSON.stringify(al).includes(sid(23)));
+  if (target) {
+    const n41 = await ccount(41);
+    let m = await adminPost('/api/admin/comment', { id: target.id, hidden: true });
+    ok('관리자 숨기기 → 공개 목록·수에서 빠짐', m.status === 200 && await ccount(41) === n41 - 1 && !(await clist(41)).items.some(x => x.id === target.id));
+    const res2 = await (await admin('/api/admin/results')).json();
+    ok('집계: 숨긴 댓글은 댓글 수에서 빠지고 숨김 수에 잡힘', (res2.comments.find(x => x.no === 41)?.comments || 0) === await ccount(41) && res2.hiddenComments >= 1 && res2.totalComments === Object.values((await (await fetch(API + '/api/comments')).json()).counts).reduce((a, n) => a + n, 0), `숨김 ${res2.hiddenComments}`);
+    m = await adminPost('/api/admin/comment', { id: target.id, hidden: false });
+    ok('관리자 다시 보이기 → 수 원래대로', m.status === 200 && await ccount(41) === n41);
+    m = await adminPost('/api/admin/comment', { id: target.id, delete: true });
+    ok('관리자 지우기 200, 없는 댓글은 404', m.status === 200 && (await adminPost('/api/admin/comment', { id: 987654321, delete: true })).status === 404 && await ccount(41) === n41 - 1);
+  }
+  const ccsv = await admin('/api/admin/export.csv?type=comments');
+  const ctext = await ccsv.text();
+  ok('댓글 CSV: 머리글·구분·내용, 원래 학번 없음', ccsv.status === 200 && ctext.includes('번호,작성시각(KST),구분,이름') && ctext.includes('도배 학생') && !ctext.includes(sid(23)));
+} finally {
+  for (const id of cmade) await adminPost('/api/admin/comment', { id, delete: true });
+  const end = await (await fetch(API + '/api/comments')).json();
+  const clean = Object.keys({ ...end.counts, ...c0.counts }).every(no => (end.counts[no] || 0) === (c0.counts[no] || 0));
+  ok(`뒷정리: 시험 댓글 ${cmade.length}건 삭제 후 수가 처음과 같음`, clean);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

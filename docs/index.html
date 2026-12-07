@@ -109,7 +109,45 @@ section { margin-top: 26px; }
 .eplay video { display: block; width: 100%; height: auto; max-height: 74vh; background: #000; }
 .eplay.p video { width: auto; max-width: 100%; height: min(74vh, 640px); }
 .eplay .x { position: absolute; top: 8px; right: 8px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0,0,0,.62); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
-.howto i.w { color: var(--navy); }
+.howto i.w { color: var(--navy); } .howto i.m { color: #6B4FBB; }
+/* 칸 아래 단추 줄 · 댓글 */
+.acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.acts .watch { margin-top: 0; }
+.cbtn { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; transition: border-color .12s, background .12s; }
+.cbtn svg { fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
+.cbtn b { font-variant-numeric: tabular-nums; color: #6B4FBB; }
+.cbtn.on { border-color: #6B4FBB; background: #F3EFFC; }
+.cbtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.cbox { margin-top: 6px; background: #fff; border: 1.5px solid #D9CFF3; border-radius: 14px; padding: 12px; }
+.cbox h4 { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.cbox h4 small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.cbox h4 button { margin-left: auto; width: 32px; height: 32px; border: 0; background: none; font-size: 16px; color: var(--muted); cursor: pointer; border-radius: 8px; }
+.cbox textarea { display: block; width: 100%; min-height: 76px; margin-top: 10px; border: 1.5px solid #C3CEDB; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.45; resize: vertical; outline: none; }
+.cbox textarea:focus { border-color: #6B4FBB; box-shadow: 0 0 0 3px rgba(107, 79, 187, .16); }
+.cbox .send { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.cbox .send .left { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+.cbox .send button { flex: none; height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #6B4FBB; color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; }
+.cbox .send button:disabled { background: #B8C3D1; cursor: not-allowed; }
+.cbox .cerr { margin-top: 8px; border-radius: 10px; padding: 9px 11px; font-size: 13.5px; font-weight: 700; background: var(--red-bg); color: #8E2A20; border: 1px solid #F3C4BE; }
+.cbox .cerr .en { display: block; font-size: 12px; color: #8E2A20; opacity: .85; }
+.cbox .whoami { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; background: #F3F6FA; border-radius: 10px; padding: 8px 10px; }
+.cbox .whoami button { margin-left: auto; border: 1px solid #C3CEDB; background: #fff; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.clist { margin-top: 12px; display: grid; gap: 8px; }
+.clist .none { font-size: 13.5px; color: var(--muted); text-align: center; padding: 12px 0 4px; }
+.cm { background: #F7F8FB; border-radius: 12px; padding: 9px 11px; }
+.cm.prof { background: #FDF5E4; }
+.cm .h { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.cm .h b { font-weight: 800; }
+.cm .h time { color: var(--muted); font-size: 11.5px; }
+.cm .h button { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 6px; }
+.cm p { margin-top: 3px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.tag { font-size: 11px; font-weight: 800; border-radius: 99px; padding: 1px 7px; background: var(--gold); color: var(--navy); }
+/* 학생/교수 구분 */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #EEF2F7; border-radius: 12px; padding: 4px; }
+.seg button { height: 44px; border: 0; border-radius: 9px; background: none; font-size: 15px; font-weight: 800; color: var(--muted); cursor: pointer; line-height: 1.1; }
+.seg button small { display: block; font-size: 11px; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--navy); box-shadow: 0 1px 4px rgba(11, 37, 69, .16); }
+.me [data-only][hidden] { display: none; }
 .howto { font-size: 13px; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 6px; }
 .howto div { display: flex; gap: 8px; align-items: flex-start; }
 .howto i { flex: none; width: 22px; text-align: center; font-style: normal; font-weight: 800; }
@@ -213,6 +251,7 @@ footer b { color: var(--ink); }
     <div class="howto">
       <div><i class="w">▶</i><span><b>영상 보기</b>를 누르면 그 성과물 영상만 따로 재생<small>Tap “Watch” on a card to play that work’s own video.</small></span></div>
       <div><i class="h">♥</i><span><b>하트</b>를 누르면 좋아요 — 학번 없이, 성과물마다 한 번 (다시 누르면 취소)<small>Tap the heart to like — no ID needed, once per work (tap again to undo).</small></span></div>
+      <div><i class="m">✎</i><span><b>댓글</b>을 누르면 응원·의견 남기기 — 학생은 학번·이름, 교수는 사번·비밀번호·이름<small>Tap “Comments” to leave a message — students: ID and name; professors: staff ID, password and name.</small></span></div>
       <div><i class="c">✓</i><span><b>카드</b>를 누르면 투표할 성과물로 선택 — <span id="rule-ko2">최대 3개</span><small id="rule-en2">Tap a card to select it for your vote — up to 3.</small></span></div>
       <div class="fine">좋아요는 중복을 막기 위해 기기 식별값과 접속 정보(IP·브라우저)를 원래 값을 알 수 없는 암호화 값으로만 저장하며, 시상 후 삭제합니다. <span class="en">For likes we store only irreversible hashes of a device ID and connection info (IP, browser) to prevent duplicates; deleted after the awards.</span></div>
     </div>
@@ -224,15 +263,12 @@ footer b { color: var(--ink); }
   </section>
 
   <section id="s-form">
-    <div class="step"><i>3</i><div><h2>학번·이름 입력하고 투표</h2><p class="en">Enter your student ID and name, then submit</p></div></div>
+    <div class="step"><i>3</i><div><h2>본인 정보 입력하고 투표</h2><p class="en">Enter your details, then submit</p></div></div>
     <form class="card" id="form" novalidate>
       <div class="picks" id="picks"></div>
-      <label class="f">학번<span class="en">Student ID</span>
-        <input id="sid" name="sid" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="예: 2612345" required></label>
-      <label class="f">이름<span class="en">Name</span>
-        <input id="name" name="name" autocomplete="name" maxlength="60" placeholder="홍길동 / Hong Gildong" required></label>
-      <p class="privacy"><b>개인정보 안내</b> 학번과 이름은 <b>중복 투표를 막는 용도로만</b> 사용합니다. 학번은 원래 값을 알 수 없는 암호화 값으로만 저장하며, 시상(12/14)이 끝나면 모두 삭제합니다.<br>
-        <span class="en">Your student ID and name are used only to prevent duplicate voting. The ID is stored only as an irreversible hash, and all data is deleted after the awards (Dec 14).</span></p>
+      <div id="me-vote"></div>
+      <p class="privacy"><b>개인정보 안내</b> 학번(교수는 사번)과 이름은 <b>중복 투표를 막고 댓글 작성자를 표시하는 용도로만</b> 사용합니다. 학번·사번은 원래 값을 알 수 없는 암호화 값으로만 저장하고, <b>댓글에는 이름이 공개</b>됩니다. 시상(12/14)이 끝나면 모두 삭제합니다.<br>
+        <span class="en">Your ID and name are used only to prevent duplicate voting and to show who wrote a comment. IDs are stored only as irreversible hashes; your name is shown on your comments. All data is deleted after the awards (Dec 14).</span></p>
       <div id="err" class="err" role="alert" hidden></div>
       <button class="btn" id="submit" type="submit" disabled>투표하기<small>Submit my vote</small></button>
       <p class="why" id="why"></p>
@@ -268,7 +304,9 @@ footer b { color: var(--ink); }
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const S = { cfg: {}, entries: [], byNo: new Map(), picks: [], min: 1, max: 3, api: '', server: 'checking', voted: null, busy: false, formInView: false,
     likes: { counts: {}, mine: new Set(), pending: new Set(), loaded: false, maxPerDevice: 0 },
-    media: {}, mediaBase: 'media/e/', mediaV: '', playing: null };
+    media: {}, mediaBase: 'media/e/', mediaV: '', playing: null,
+    me: { role: 'student', id: '', name: '', code: '' },   // 본인 정보: 이 화면이 열려 있는 동안만 기억한다(저장하지 않음)
+    cm: { counts: {}, open: null, items: [], busy: false, edit: false, maxLen: 300 } };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* 사생활 보호 모드 */ } },
@@ -298,7 +336,7 @@ footer b { color: var(--ink); }
 
   // ---------- 목록 ----------
   function renderList() {
-    closePlayer();
+    closePlayer(); closeComments();
     const q = $('#q').value.trim().toLowerCase();
     const groups = [];
     for (const e of S.entries) {
@@ -324,7 +362,7 @@ footer b { color: var(--ink); }
             <span class="body"><span class="who">${esc(e.who)}</span>
               ${e.who_en && e.who_en !== e.who ? `<span class="who-en">${esc(e.who_en)}</span>` : ''}
               ${e.what ? `<span class="what">${esc(e.what)}</span>` : ''}
-              ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}${watchHtml(e.no)}</span>
+              ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}<span class="acts">${watchHtml(e.no)}${cbtnHtml(e.no)}</span></span>
             <span class="tick" aria-hidden="true">✓</span></label>`;
         }).join('') + '</div>';
     }).join('');
@@ -366,6 +404,174 @@ footer b { color: var(--ink); }
     const v = box.querySelector('video');
     const p = v.play(); if (p && p.catch) p.catch(() => { /* 자동 재생이 막히면 재생 단추로 */ });
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ---------- 본인 정보 (학생: 학번+이름 / 교수: 사번+비밀번호+이름) ----------
+  function meHtml() {
+    return `<div class="me">
+      <div class="seg" role="group" aria-label="구분 Role">
+        <button type="button" data-role="student">학생<small>Student</small></button>
+        <button type="button" data-role="prof">교수<small>Professor</small></button>
+      </div>
+      <label class="f"><span data-l="id"></span>
+        <input data-f="id" autocomplete="off" maxlength="14"></label>
+      <label class="f" data-only="prof">교수 비밀번호<span class="en">Professor password</span>
+        <input data-f="code" type="password" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="교수님들께 안내된 번호"></label>
+      <label class="f">이름<span class="en">Name</span>
+        <input data-f="name" autocomplete="name" maxlength="60" placeholder="홍길동 / Hong Gildong"></label>
+    </div>`;
+  }
+  function syncMe(skip) {   // 화면에 있는 모든 본인 정보 칸을 S.me 와 맞춘다 (skip = 지금 입력 중인 칸)
+    const prof = S.me.role === 'prof';
+    for (const box of document.querySelectorAll('.me')) {
+      for (const b of box.querySelectorAll('[data-role]')) b.setAttribute('aria-pressed', String(b.dataset.role === S.me.role));
+      box.querySelector('[data-l="id"]').innerHTML = prof ? '사번<span class="en">Staff ID</span>' : '학번<span class="en">Student ID</span>';
+      const id = box.querySelector('[data-f="id"]');
+      id.placeholder = prof ? '예: 12345' : '예: 2612345'; id.inputMode = 'numeric';
+      for (const el of box.querySelectorAll('[data-only="prof"]')) el.hidden = !prof;
+      for (const f of ['id', 'name', 'code']) { const inp = box.querySelector(`[data-f="${f}"]`); if (inp !== skip && inp.value !== S.me[f]) inp.value = S.me[f]; }
+    }
+  }
+  function meCheck() {
+    const id = S.me.id.replace(/[\s\-_.]/g, ''), prof = S.me.role === 'prof';
+    if (prof) {
+      if (!/^[0-9A-Za-z]{3,12}$/.test(id) || !/[0-9]/.test(id)) return ['BAD_STAFF_ID', 'id'];
+      if (S.me.code.trim().length < 4) return ['BAD_PROF_CODE', 'code'];
+    } else if (!/^[0-9A-Za-z]{5,12}$/.test(id) || !/[0-9]/.test(id)) return ['BAD_ID', 'id'];
+    if (S.me.name.trim().length < 2) return ['BAD_NAME', 'name'];
+    return null;
+  }
+  const mePayload = () => S.me.role === 'prof'
+    ? { role: 'prof', staffId: S.me.id, password: S.me.code, name: S.me.name }
+    : { studentId: S.me.id, name: S.me.name };
+  const meLabel = () => `${S.me.name.trim()} · ${S.me.role === 'prof' ? '교수 Professor' : '학생 Student'}`;
+  document.addEventListener('input', e => {
+    const f = e.target.dataset && e.target.dataset.f;
+    if (f && e.target.closest('.me')) { S.me[f] = e.target.value; syncMe(e.target); }
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.me [data-role]');
+    if (b) { e.preventDefault(); S.me.role = b.dataset.role; syncMe(); }
+  });
+
+  // ---------- 댓글 ----------
+  const CICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.6-5.2A8 8 0 1 1 21 12z"/></svg>';
+  function cbtnHtml(no) {
+    const n = S.cm.counts[no] || 0;
+    return `<button type="button" class="cbtn" data-cm="${no}" aria-label="${no}번 댓글 Comments${n ? ' ' + n : ''}">${CICON}<span>댓글</span><b>${n || ''}</b></button>`;
+  }
+  function syncComments() {
+    for (const b of $('#list').querySelectorAll('.cbtn')) {
+      const no = Number(b.dataset.cm), n = S.cm.counts[no] || 0;
+      b.querySelector('b').textContent = n || '';
+      b.classList.toggle('on', S.cm.open === no);
+      b.setAttribute('aria-label', `${no}번 댓글 Comments${n ? ' ' + n : ''}`);
+    }
+  }
+  async function loadComments() {
+    try {
+      const r = await fetch(S.api + '/api/comments', { cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok || !j.ok) return;
+      S.cm.counts = j.counts || {}; S.cm.maxLen = j.maxLen || 300;
+      syncComments();
+    } catch { /* 연결 실패: 수 없이 표시 */ }
+  }
+  const fmtAt = iso => { const t = new Date(iso); return isNaN(t) ? '' : `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`; };
+  const cmHtml = c => `<div class="cm${c.role === 'prof' ? ' prof' : ''}"><div class="h"><b>${esc(c.name)}</b>${c.role === 'prof' ? '<span class="tag">교수</span>' : ''}<time>${fmtAt(c.at)}</time>${c.mine ? `<button type="button" data-cdel="${c.id}">삭제 Delete</button>` : ''}</div><p>${esc(c.text)}</p></div>`;
+  function closeComments() {
+    const box = $('#list .cbox');
+    if (box) box.remove();
+    S.cm.open = null; S.cm.items = []; S.cm.edit = false;
+    syncComments();
+  }
+  function renderComments() {
+    const box = $('#list .cbox'); if (!box) return;
+    const list = box.querySelector('.clist');
+    list.innerHTML = S.cm.items === null ? '<p class="none">불러오는 중… <span class="en">Loading…</span></p>'
+      : S.cm.items.length ? S.cm.items.map(cmHtml).join('')
+      : '<p class="none">아직 댓글이 없습니다. 첫 댓글을 남겨 보세요.<br><span class="en">No comments yet. Be the first!</span></p>';
+    const known = !meCheck() && !S.cm.edit;
+    box.querySelector('.whoami').hidden = !known;
+    box.querySelector('.whoami span').textContent = known ? meLabel() : '';
+    box.querySelector('.me').hidden = known;
+    box.querySelector('.send button').disabled = S.cm.busy;
+  }
+  function cErr(ko, en) {
+    const el = $('#list .cbox .cerr'); if (!el) return;
+    if (!ko) { el.hidden = true; return; }
+    el.innerHTML = `${esc(ko)}<span class="en">${esc(en)}</span>`; el.hidden = false;
+  }
+  async function openComments(no) {
+    if (S.cm.open === no) return closeComments();
+    if (S.server === 'checking' || S.server === 'down') return toast('투표 서버 준비 중이라 아직 댓글을 볼 수 없어요', 'Comments are not available yet. Please try again soon.');
+    closeComments();
+    const card = $(`#list .entry[data-no="${no}"]`); if (!card) return;
+    const e = S.byNo.get(no), box = document.createElement('div');
+    box.className = 'cbox'; box.dataset.no = no;
+    const canWrite = S.server === 'open';
+    box.innerHTML = `<h4>${no}번 댓글 <small>${esc(e.who)}</small><button type="button" data-cclose aria-label="댓글 닫기 Close">✕</button></h4>
+      ${canWrite ? `<div class="whoami" hidden><span></span><button type="button" data-cedit>바꾸기 Change</button></div>
+      ${meHtml()}
+      <textarea maxlength="${S.cm.maxLen}" placeholder="응원이나 의견을 남겨 주세요 (최대 ${S.cm.maxLen}자) / Leave a comment" aria-label="댓글 내용 Comment"></textarea>
+      <div class="cerr" role="alert" hidden></div>
+      <div class="send"><span class="left">이름이 댓글에 표시됩니다. <span class="en">Your name is shown.</span> <b class="cnt">0</b>/${S.cm.maxLen}</span><button type="button" data-csend>등록 Post</button></div>`
+      : `<div class="whoami" hidden><span></span></div><div class="me" hidden></div><div class="send" hidden><button type="button"></button></div><p class="hint">${S.server === 'closed' ? '투표가 마감되어 댓글을 더 쓸 수 없습니다. <span class="en">Comments are closed.</span>' : '투표 기간이 시작되면 댓글을 쓸 수 있습니다. <span class="en">Comments open with voting.</span>'}</p>`}
+      <div class="clist"></div>`;
+    const after = card.nextElementSibling && card.nextElementSibling.classList.contains('eplay') ? card.nextElementSibling : card;
+    after.after(box);
+    S.cm.open = no; S.cm.items = null; S.cm.edit = false;
+    if (canWrite) syncMe();
+    syncComments(); renderComments();
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    try {
+      const r = await fetch(`${S.api}/api/comments?no=${no}&device=${encodeURIComponent(deviceId())}`, { cache: 'no-store' });
+      const j = await r.json();
+      if (S.cm.open !== no) return;
+      S.cm.items = r.ok && j.ok ? j.items : [];
+      if (r.ok && j.ok) S.cm.counts[no] = j.items.length;
+    } catch { if (S.cm.open === no) S.cm.items = []; }
+    syncComments(); renderComments();
+  }
+  async function sendComment() {
+    const box = $('#list .cbox'); if (!box || S.cm.busy) return;
+    const no = S.cm.open, ta = box.querySelector('textarea'), text = ta.value.trim();
+    cErr('');
+    const bad = meCheck();
+    if (bad) { S.cm.edit = true; renderComments(); cErr(...MSG[bad[0]]); const f = box.querySelector(`.me [data-f="${bad[1]}"]`); if (f) f.focus(); return; }
+    if (!text) { cErr(...MSG.BAD_TEXT); ta.focus(); return; }
+    S.cm.busy = true; renderComments();
+    let code = 'NETWORK', j = {};
+    try {
+      const r = await fetch(S.api + '/api/comment', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ no, text, device: deviceId(), ...mePayload() }) });
+      j = await r.json().catch(() => ({}));
+      code = r.ok && j.ok ? 'OK' : (j.code || 'NETWORK');
+    } catch { code = 'NETWORK'; }
+    S.cm.busy = false;
+    if (S.cm.open !== no) return;
+    if (code === 'OK') {
+      S.cm.items = [j.item, ...(S.cm.items || [])]; S.cm.counts[no] = j.count; S.cm.edit = false;
+      ta.value = ''; box.querySelector('.cnt').textContent = '0';
+      toast('댓글을 등록했습니다', 'Comment posted');
+    } else {
+      const m = MSG[code] || MSG.NETWORK;
+      cErr(m[0].replace('{max}', j.max ?? ''), m[1].replace('{max}', j.max ?? ''));
+      if (code === 'BAD_PROF_CODE' || code === 'BAD_STAFF_ID' || code === 'BAD_ID' || code === 'BAD_NAME') S.cm.edit = true;
+      if (code === 'CLOSED' || code === 'NOT_OPEN') checkServer();
+    }
+    syncComments(); renderComments();
+  }
+  async function deleteComment(id) {
+    if (!confirm('이 댓글을 지울까요?\nDelete this comment?')) return;
+    const no = S.cm.open;
+    try {
+      const r = await fetch(S.api + '/api/comment/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, device: deviceId() }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) return toast('지우지 못했습니다', 'Could not delete');
+      if (S.cm.open === no) { S.cm.items = (S.cm.items || []).filter(c => c.id !== id); S.cm.counts[no] = j.count; }
+      syncComments(); renderComments();
+    } catch { toast('연결에 실패했습니다', 'Connection failed'); }
   }
 
   // ---------- 좋아요 ----------
@@ -512,7 +718,7 @@ footer b { color: var(--ink); }
     else if (S.server === 'closed') notice('투표가 마감되었습니다. 참여해 주셔서 감사합니다.', 'Voting has closed. Thank you for taking part.');
     else notice('');
     update();
-    if (S.server !== 'down') loadLikes();
+    if (S.server !== 'down') { loadLikes(); loadComments(); }
   }
   function rules() {
     $('#rule-ko').textContent = S.min === S.max ? `(${S.max}개)` : `(최대 ${S.max}개)`;
@@ -522,7 +728,16 @@ footer b { color: var(--ink); }
   }
 
   const MSG = {
-    ALREADY_VOTED: ['이미 투표한 학번입니다. 한 사람은 한 번만 투표할 수 있습니다.', 'This student ID has already voted. Each person can vote only once.'],
+    ALREADY_VOTED: ['이미 투표한 학번(사번)입니다. 한 사람은 한 번만 투표할 수 있습니다.', 'This ID has already voted. Each person can vote only once.'],
+    BAD_STAFF_ID: ['사번을 다시 확인해 주세요. (숫자가 들어간 3~12자리)', 'Please check your staff ID (3–12 characters with digits).'],
+    BAD_PROF_CODE: ['교수 비밀번호가 맞지 않습니다. 안내받은 번호를 확인해 주세요.', 'The professor password is not correct.'],
+    PROF_NOT_CONFIGURED: ['교수 참여가 아직 열리지 않았습니다. 잠시 뒤 다시 시도해 주세요.', 'Professor access is not ready yet.'],
+    TOO_MANY_TRIES: ['비밀번호를 여러 번 틀려 잠시 막혔습니다. 1시간 뒤 다시 시도해 주세요.', 'Too many wrong passwords. Please try again in an hour.'],
+    BAD_TEXT: ['댓글 내용을 입력해 주세요.', 'Please write your comment.'],
+    BAD_ENTRY: ['없는 성과물 번호입니다. 새로고침해 주세요.', 'Unknown entry. Please reload.'],
+    COMMENT_ENTRY_LIMIT: ['이 성과물에는 댓글을 {max}개까지 쓸 수 있습니다.', 'You can post up to {max} comments on one work.'],
+    COMMENT_PERSON_LIMIT: ['댓글은 모두 {max}개까지 쓸 수 있습니다.', 'You have reached the comment limit ({max}).'],
+    COMMENT_RATE_LIMIT: ['댓글이 너무 빨리 올라오고 있습니다. 잠시 뒤 다시 시도해 주세요.', 'Too many comments right now. Please try again shortly.'],
     BAD_ID: ['학번을 다시 확인해 주세요. (숫자 5~12자리)', 'Please check your student ID (5–12 digits).'],
     BAD_NAME: ['이름을 입력해 주세요.', 'Please enter your name.'],
     BAD_CHOICES: ['선택한 성과물을 다시 확인해 주세요.', 'Please check your selected works.'],
@@ -551,7 +766,7 @@ footer b { color: var(--ink); }
     try {
       const r = await fetch(S.api + '/api/vote', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ studentId: $('#sid').value, name: $('#name').value, choices: S.picks, device: deviceId() }),
+        body: JSON.stringify({ ...mePayload(), choices: S.picks, device: deviceId() }),
       });
       const j = await r.json().catch(() => ({}));
       code = r.ok && j.ok ? 'OK' : (j.code || 'NETWORK');
@@ -560,7 +775,7 @@ footer b { color: var(--ink); }
     if (code === 'OK') {
       S.voted = { at: new Date().toISOString(), choices: [...S.picks] };
       store.set(S.cfg.STORAGE_KEY, JSON.stringify(S.voted));
-      $('#sid').value = ''; $('#name').value = '';
+      S.me.id = ''; S.me.name = ''; S.me.code = ''; syncMe();   // 여럿이 쓰는 기기에 남지 않게 지운다
       showDone(true);
     } else {
       const m = MSG[code] || MSG.NETWORK;
@@ -595,6 +810,7 @@ footer b { color: var(--ink); }
     S.min = S.cfg.MIN_VOTES || 1; S.max = S.cfg.MAX_VOTES || 3;
     S.api = (S.cfg.API_BASE || '').trim().replace(/\/+$/, '');
     rules(); renderVideo();
+    $('#me-vote').innerHTML = meHtml(); syncMe();
     try {
       const raw = await getJson('entries.json');
       S.entries = (Array.isArray(raw) ? raw : raw.entries || []).map(e => ({ ...e, no: Number(e.no) })).filter(e => Number.isInteger(e.no)).sort((a, b) => a.no - b.no);
@@ -620,8 +836,18 @@ footer b { color: var(--ink); }
   $('#list').addEventListener('click', e => {
     const w = e.target.closest('[data-watch]');
     if (w) { e.preventDefault(); e.stopPropagation(); openPlayer(Number(w.dataset.watch)); return; }
+    const c = e.target.closest('[data-cm]');
+    if (c) { e.preventDefault(); e.stopPropagation(); openComments(Number(c.dataset.cm)); return; }
+    if (e.target.closest('[data-cclose]')) return closeComments();
+    if (e.target.closest('[data-csend]')) return sendComment();
+    if (e.target.closest('[data-cedit]')) { S.cm.edit = true; renderComments(); return; }
+    const del = e.target.closest('[data-cdel]');
+    if (del) return deleteComment(Number(del.dataset.cdel));
     const b = e.target.closest('[data-like]');
     if (b) { e.preventDefault(); e.stopPropagation(); toggleLike(Number(b.dataset.like)); }   // 카드(투표 선택)까지 눌리지 않게
+  });
+  $('#list').addEventListener('input', e => {
+    if (e.target.matches('.cbox textarea')) e.target.closest('.cbox').querySelector('.cnt').textContent = e.target.value.length;
   });
   $('#list').addEventListener('change', e => { if (e.target.matches('input[type=checkbox]')) toggle(Number(e.target.value)); });
   $('#picks').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) toggle(Number(b.dataset.rm)); });
@@ -633,12 +859,11 @@ footer b { color: var(--ink); }
   }
   $('#form').addEventListener('submit', e => {
     e.preventDefault(); showErr('');
-    const sid = $('#sid').value.replace(/[\s\-_.]/g, ''), name = $('#name').value.trim();
-    if (!/^[0-9A-Za-z]{5,12}$/.test(sid) || !/[0-9]/.test(sid)) { showErr(...MSG.BAD_ID); $('#sid').focus(); return; }
-    if (name.length < 2) { showErr(...MSG.BAD_NAME); $('#name').focus(); return; }
+    const bad = meCheck();
+    if (bad) { showErr(...MSG[bad[0]]); const f = $(`#me-vote [data-f="${bad[1]}"]`); if (f) f.focus(); return; }
     if (S.picks.length < S.min || S.picks.length > S.max) { showErr(...MSG.BAD_CHOICES); return; }
     $('#c-picks').innerHTML = S.picks.map(no => pickHtml(no, false)).join('');
-    $('#c-who').textContent = `${sid} · ${name}`;
+    $('#c-who').textContent = `${S.me.role === 'prof' ? '교수' : '학생'} · ${S.me.id.replace(/[\s\-_.]/g, '')} · ${S.me.name.trim()}`;
     const dlg = $('#confirm');
     if (dlg.showModal) dlg.showModal(); else if (confirm('이대로 투표할까요? 제출한 뒤에는 바꿀 수 없습니다.\nSubmit this vote?')) submit();
   });

@@ -58,6 +58,15 @@ td.l .hrt { color: #C2185B; font-weight: 800; }
 .days { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .days span { background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
 .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+.cmt { border: 1px solid var(--line, #DDE4EC); border-radius: 10px; padding: 9px 11px; margin-top: 6px; background: #fff; font-size: 13.5px; }
+.cmt.off { opacity: .55; background: #F3F6FA; }
+.cmt .h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
+.cmt .h b { font-size: 13.5px; }
+.cmt .h .tag { font-size: 11px; font-weight: 800; border-radius: 99px; padding: 1px 7px; background: #F2B544; color: #0B2545; }
+.cmt .h .sp { margin-left: auto; display: flex; gap: 4px; }
+.cmt .h button { border: 1px solid #C3CEDB; background: #fff; border-radius: 7px; padding: 4px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.cmt .h button.del { color: #C0392B; border-color: #F3C4BE; }
+.cmt p { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .hide-s { display: none; } td.v { width: auto; min-width: 0; } .barx i { display: none; } th, td { padding: 8px 6px; } th { white-space: normal; } }
 </style>
 </head>
@@ -80,12 +89,14 @@ td.l .hrt { color: #C2185B; font-weight: 800; }
       <button class="pri" id="reload" type="button">새로고침</button>
       <button id="csv1" type="button">집계 CSV (득표·좋아요)</button>
       <button id="csv2" type="button">투표 원장 CSV</button>
+      <button id="csv3" type="button">댓글 CSV</button>
       <label><input type="checkbox" id="auto" checked> 30초마다 자동 새로고침</label>
     </div>
     <div class="cards">
-      <div class="cardx"><span>총 투표자 수</span><b id="voters">–</b><small>학번 기준 1인 1회</small></div>
+      <div class="cardx"><span>총 투표자 수</span><b id="voters">–</b><small id="byrole">학번·사번 기준 1인 1회</small></div>
       <div class="cardx"><span>총 득표수</span><b id="votes">–</b><small id="avg"></small></div>
       <div class="cardx"><span>총 좋아요 수</span><b id="likes">–</b><small id="likedev"></small></div>
+      <div class="cardx"><span>총 댓글 수</span><b id="cmts">–</b><small id="cmthid"></small></div>
       <div class="cardx"><span>득표한 성과물</span><b id="voted">–</b><small id="of"></small></div>
       <div class="cardx"><span>마지막 투표</span><b class="sm" id="last">–</b><small id="first"></small></div>
     </div>
@@ -94,12 +105,15 @@ td.l .hrt { color: #C2185B; font-weight: 800; }
     <div class="sortbar"><h2>성과물별 득표 · 좋아요</h2>
       <select id="sort" aria-label="정렬"><option value="votes">득표 순</option><option value="likes">좋아요 순</option><option value="no">번호 순</option></select></div>
     <table>
-      <thead><tr><th class="n" id="th-rank">순위</th><th class="n">번호</th><th>학생·팀</th><th class="hide-s">과목 · 지도교수</th><th>득표</th><th>좋아요</th></tr></thead>
+      <thead><tr><th class="n" id="th-rank">순위</th><th class="n">번호</th><th>학생·팀</th><th class="hide-s">과목 · 지도교수</th><th>득표</th><th>좋아요</th><th class="n">댓글</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p class="note" id="dev"></p>
     <p class="note" id="likenote"></p>
-    <p class="note">학번은 해시로만 저장되어 이 화면과 CSV 어디에도 원래 학번은 나오지 않습니다. 투표 원장 CSV에는 이름·투표 시각·선택 번호가 들어 있으니 시상 후 삭제하세요.</p>
+    <p class="note">학번·사번은 해시로만 저장되어 이 화면과 CSV 어디에도 원래 값은 나오지 않습니다. 투표 원장 CSV에는 이름·투표 시각·선택 번호가 들어 있으니 시상 후 삭제하세요. 득표 칸의 "교수 n"은 그 득표 중 교수 표입니다.</p>
+    <div class="sortbar"><h2>댓글 관리</h2><span class="note" id="cmtinfo"></span></div>
+    <div id="cmtlist"></div>
+    <p class="note">숨기면 투표 화면에서 보이지 않고, 지우면 되돌릴 수 없습니다.</p>
   </div>
 </div>
 <script>
@@ -144,8 +158,9 @@ td.l .hrt { color: #C2185B; font-weight: 800; }
   function render(j) {
     last = j;
     const votes = new Map(j.tallies.map(x => [x.no, x.votes])), likes = new Map((j.likes || []).map(x => [x.no, x.likes]));
+    const profV = new Map(j.tallies.map(x => [x.no, x.prof || 0])), cmt = new Map((j.comments || []).map(x => [x.no, x.comments]));
     const known = new Set(entries.map(e => e.no));
-    const list = entries.map(e => ({ ...e, votes: votes.get(e.no) || 0, likes: likes.get(e.no) || 0 }));
+    const list = entries.map(e => ({ ...e, votes: votes.get(e.no) || 0, likes: likes.get(e.no) || 0, prof: profV.get(e.no) || 0, cmt: cmt.get(e.no) || 0 }));
     for (const no of new Set([...votes.keys(), ...likes.keys()])) if (!known.has(no)) list.push({ no, who: '(목록에 없는 번호)', votes: votes.get(no) || 0, likes: likes.get(no) || 0 });
     const sort = $('#sort').value, metric = sort === 'likes' ? 'likes' : 'votes', other = metric === 'likes' ? 'votes' : 'likes';
     // 순위는 고른 기준(득표 또는 좋아요)으로 매긴다. 같은 수면 같은 순위. 번호 순으로 볼 때는 득표 순위를 보여 준다.
@@ -157,18 +172,24 @@ td.l .hrt { color: #C2185B; font-weight: 800; }
     $('#th-rank').textContent = metric === 'likes' ? '좋아요 순위' : '득표 순위';
     $('#rows').innerHTML = list.map(e => {
       const r = rankOf.get(e.no), cls = e[metric] === 0 ? 'zero' : (r <= 3 ? 'top3' : '');
-      const vCell = metric === 'votes' ? `<div class="barx"><i style="width:${(e.votes / maxV * 70).toFixed(1)}%"></i><b>${e.votes}</b></div>` : `<b>${e.votes}</b>`;
+      const pv = e.prof ? `<small>교수 ${e.prof}</small>` : '';
+      const vCell = (metric === 'votes' ? `<div class="barx"><i style="width:${(e.votes / maxV * 70).toFixed(1)}%"></i><b>${e.votes}</b></div>` : `<b>${e.votes}</b>`) + pv;
       const lCell = metric === 'likes' ? `<div class="barx like"><i style="width:${(e.likes / maxL * 70).toFixed(1)}%"></i><b>${e.likes}</b></div>` : `<span class="hrt">♥</span> <b>${e.likes}</b>`;
       return `<tr class="${cls}"><td class="n">${e[metric] ? r : '–'}</td><td class="n"><b>${e.no}</b></td>
         <td><span class="who">${esc(e.who)}</span>${e.who_en && e.who_en !== e.who ? `<small>${esc(e.who_en)}</small>` : ''}${e.what ? `<small>${esc(e.what)}</small>` : ''}</td>
         <td class="hide-s">${esc(e.course || '')}<small>${esc(e.prof || '')}</small></td>
-        <td class="${metric === 'votes' ? 'v' : 'l'}">${vCell}</td><td class="${metric === 'likes' ? 'v' : 'l'}">${lCell}</td></tr>`;
+        <td class="${metric === 'votes' ? 'v' : 'l'}">${vCell}</td><td class="${metric === 'likes' ? 'v' : 'l'}">${lCell}</td><td class="n">${e.cmt || ''}</td></tr>`;
     }).join('');
     $('#likes').textContent = j.totalLikes ?? '–';
     $('#likedev').textContent = j.likeDevices ? `누른 기기 ${j.likeDevices}대` : '학번 없이 누르는 좋아요';
     const L = j.likeLimits || {}, lim = v => (v ? v + '개' : '제한 없음');
     $('#likenote').textContent = `좋아요 중복 방지: 기기 1대는 성과물마다 1번. 추가 상한 — 기기 1대가 줄 수 있는 성과물 ${lim(L.perDevice)}, 같은 IP·브라우저가 한 성과물에 ${lim(L.perIpUa)}, 같은 IP 가 한 성과물에 ${lim(L.perIp)}. (worker/wrangler.jsonc 의 LIKE_MAX_* 로 조절)`;
     $('#voters').textContent = j.totalVoters; $('#votes').textContent = j.totalVotes;
+    $('#byrole').textContent = `학생 ${j.studentVoters ?? j.totalVoters}명 · 교수 ${j.profVoters ?? 0}명`;
+    $('#cmts').textContent = j.totalComments ?? '–';
+    const hid = (j.comments || []).reduce((s, x) => s + (x.hidden || 0), 0);
+    $('#cmthid').textContent = hid ? `숨긴 댓글 ${hid}개` : '보이는 댓글 기준';
+    loadComments();
     $('#avg').textContent = j.totalVoters ? `1인 평균 ${(j.totalVotes / j.totalVoters).toFixed(2)}표` : '';
     $('#voted').textContent = j.tallies.length; $('#of').textContent = `전체 ${entries.length}건 중`;
     $('#last').textContent = kst(j.lastAt); $('#first').textContent = j.firstAt ? '첫 투표 ' + kst(j.firstAt) : '';
@@ -178,6 +199,30 @@ td.l .hrt { color: #C2185B; font-weight: 800; }
       : '같은 기기(브라우저)에서 2회 이상 투표한 경우는 없습니다.';
     $('#stamp').textContent = '갱신 ' + new Date().toLocaleTimeString('ko-KR');
   }
+  // ---------- 댓글 관리 ----------
+  async function loadComments() {
+    try {
+      const j = await (await call('/api/admin/comments')).json();
+      const who = no => { const e = entries.find(x => x.no === no); return e ? e.who : ''; };
+      $('#cmtinfo').textContent = j.items.length ? `최근 ${j.items.length}개` : '';
+      $('#cmtlist').innerHTML = j.items.length ? j.items.map(c => `<div class="cmt${c.hidden ? ' off' : ''}"><div class="h"><b>${c.no}번</b><span>${esc(who(c.no))}</span>·<b>${esc(c.name)}</b>${c.role === 'prof' ? '<span class="tag">교수</span>' : ''}<span>${kst(c.at)}</span>${c.hidden ? '<span>(숨김)</span>' : ''}
+        <span class="sp"><button type="button" data-hide="${c.id}" data-to="${c.hidden ? 0 : 1}">${c.hidden ? '보이기' : '숨기기'}</button><button type="button" class="del" data-del="${c.id}">지우기</button></span></div><p>${esc(c.text)}</p></div>`).join('')
+        : '<p class="note">아직 댓글이 없습니다.</p>';
+    } catch (e) { $('#cmtlist').innerHTML = '<p class="note">댓글을 불러오지 못했습니다.</p>'; }
+  }
+  async function modComment(body) {
+    try {
+      const r = await fetch(api + '/api/admin/comment', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      load();
+    } catch (e) { fail('댓글을 바꾸지 못했습니다. (' + e.message + ')'); }
+  }
+  $('#cmtlist').addEventListener('click', e => {
+    const h = e.target.closest('[data-hide]'), d = e.target.closest('[data-del]');
+    if (h) modComment({ id: Number(h.dataset.hide), hidden: h.dataset.to === '1' });
+    else if (d && confirm('이 댓글을 지울까요? 되돌릴 수 없습니다.')) modComment({ id: Number(d.dataset.del), delete: true });
+  });
+
   async function download(path, fallback) {
     try {
       const r = await call(path);
@@ -194,6 +239,7 @@ td.l .hrt { color: #C2185B; font-weight: 800; }
   $('#csv1').addEventListener('click', () => download('/api/admin/export.csv' + ($('#sort').value === 'likes' ? '?sort=likes' : ''), 'uc_vote_results.csv'));
   $('#sort').addEventListener('change', () => { if (last) render(last); });
   $('#csv2').addEventListener('click', () => download('/api/admin/export.csv?type=ballots', 'uc_vote_ballots.csv'));
+  $('#csv3').addEventListener('click', () => download('/api/admin/export.csv?type=comments', 'uc_vote_comments.csv'));
   $('#auto').addEventListener('change', schedule);
 
   (async () => {

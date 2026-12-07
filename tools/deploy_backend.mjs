@@ -2,10 +2,11 @@
 //   cd D:\hf_work\uc_vote
 //   node tools/deploy_backend.mjs
 // 하는 일: ① Cloudflare 로그인 확인(안 되어 있으면 브라우저 로그인 창을 띄움) ② D1 데이터베이스 uc-vote 준비
-//          ③ Worker 배포 ④ 비밀 값(관리자 키·학번 해시용 값) 등록 ⑤ docs/config.json 의 API_BASE 기록 후 GitHub 에 올림
+//          ③ Worker 배포 ④ 비밀 값(관리자 키·학번 해시용 값·교수 비밀번호) 등록 ⑤ docs/config.json 의 API_BASE 기록 후 GitHub 에 올림
 //          ⑥ 실제 주소로 상태·관리자 접근 확인 ⑦ ADMIN_접속정보.txt 갱신
 // 여러 번 실행해도 된다(이미 있는 것은 다시 만들지 않는다).
 import { spawnSync } from 'child_process';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -34,6 +35,10 @@ if (!fs.existsSync(WRANGLER)) {
 }
 if (!fs.existsSync(SECRETS)) die('secrets.local.json 이 없습니다. (ADMIN_KEY, ID_PEPPER 를 담은 파일)');
 const secrets = JSON.parse(fs.readFileSync(SECRETS, 'utf8'));
+if (!secrets.PROF_CODE) {   // 교수 비밀번호(공용 6자리). 바꾸려면 secrets.local.json 의 PROF_CODE 를 고치고 다시 실행한다
+  secrets.PROF_CODE = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  fs.writeFileSync(SECRETS, JSON.stringify(secrets, null, 2) + String.fromCharCode(10));
+}
 
 // ① 로그인
 say('Cloudflare 로그인 확인');
@@ -78,7 +83,7 @@ const url = (dep.out.match(/https:\/\/[\w.-]+\.workers\.dev/) || [])[0];
 if (!url) die('배포 주소(workers.dev)를 찾지 못했습니다. 위 출력에서 주소를 확인해 docs/config.json 의 API_BASE 에 직접 적어 주세요.');
 
 // ④ 비밀 값
-say('비밀 값 등록 (ADMIN_KEY, ID_PEPPER)');
+say('비밀 값 등록 (ADMIN_KEY, ID_PEPPER, PROF_CODE)');
 const sec = wr(['secret', 'bulk', SECRETS]);
 if (sec.code !== 0) die('비밀 값 등록 실패\n' + sec.out);
 console.log('등록 완료');
@@ -104,7 +109,7 @@ await new Promise(r => setTimeout(r, 4000));
 let okStatus = false, okAdmin = false;
 try {
   const s = await (await fetch(url + '/api/status')).json();
-  okStatus = s.ok && s.configured; console.log('상태:', JSON.stringify(s));
+  okStatus = s.ok && s.configured && s.prof; console.log('상태:', JSON.stringify(s));
   const a = await fetch(url + '/api/admin/results', { headers: { Authorization: 'Bearer ' + secrets.ADMIN_KEY } });
   okAdmin = a.status === 200; console.log('관리자 접근:', a.status);
 } catch (e) { console.log('확인 중 오류:', e.message); }
@@ -118,6 +123,7 @@ fs.writeFileSync(INFO, [
   '관리자 집계 화면     : ' + pages + 'admin.html#key=' + secrets.ADMIN_KEY,
   '  (같은 화면, 서버쪽) : ' + url + '/admin.html#key=' + secrets.ADMIN_KEY,
   '관리자 키            : ' + secrets.ADMIN_KEY,
+  '교수 비밀번호        : ' + secrets.PROF_CODE + '   (교수님들께만 알려 드리는 공용 값. 사번·이름과 함께 입력)',
   '투표 서버(API)       : ' + url,
   '저장소               : https://github.com/junil1997/uc-vote',
   '',

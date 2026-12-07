@@ -6,7 +6,7 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   // 같은 Worker 가 화면(docs/)도 함께 내준다 → workers.dev 주소만으로도 전체가 동작
-  "assets": { "directory": "../docs", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "../docs", "binding": "ASSETS", "run_worker_first": ["/api/*", "/media/*"] },
   "d1_databases": [
     // database_id 는 tools/deploy_backend.mjs 가 채운다 (로컬 개발에는 필요 없음)
     { "binding": "DB", "database_name": "uc-vote", "database_id": "00000000-0000-0000-0000-000000000000" }
@@ -24,6 +24,15 @@
     "LIKE_MAX_PER_DEVICE": "0",
     "LIKE_MAX_PER_IP_UA": "20",
     "LIKE_MAX_PER_IP": "100",
+    // 영상 파일(docs/media)은 Worker 에 올리지 않고 이 주소(GitHub Pages)로 넘겨 준다
+    "MEDIA_BASE": "https://junil1997.github.io/uc-vote",
+    // 댓글 상한: 글자 수 / 한 사람이 한 성과물에 쓸 수 있는 수 / 한 사람 전체 / 같은 접속 주소가 10분에 쓸 수 있는 수
+    "COMMENT_MAX_LEN": "300",
+    "COMMENT_MAX_PER_ENTRY": "3",
+    "COMMENT_MAX_PER_PERSON": "40",
+    "COMMENT_MAX_PER_IP_10MIN": "200",
+    // 교수 비밀번호를 같은 접속 주소에서 1시간에 이만큼 틀리면 잠시 막는다
+    "PROF_MAX_FAILS": "60",
     // 투표 화면이 올라가 있는 주소(쉼표로 구분). 여기 없는 사이트에서 온 요청은 거절한다.
     "ALLOWED_ORIGINS": "https://junil1997.github.io,http://localhost:8787,http://127.0.0.1:8787",
     // 목록을 갈아 끼운 뒤 Worker 를 다시 배포하지 않아도 새 번호가 인정되도록 화면 쪽 파일을 읽는다

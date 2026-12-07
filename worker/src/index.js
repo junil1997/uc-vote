@@ -1,14 +1,20 @@
 // 울산과학대학교 국제학부 2026-2학기 성과공유회 투표 API (Cloudflare Worker + D1)
 //
 //   GET  /api/status                 투표 가능 여부·규칙
-//   POST /api/vote                   { studentId, name, choices:[번호…], device }
+//   POST /api/vote                   학생 { studentId, name, choices:[번호…], device }
+//                                    교수 { role:'prof', staffId, password, name, choices, device }
+//   GET  /api/comments               성과물별 댓글 수          (?no=<번호>&device=<기기ID> 는 그 성과물의 댓글 목록)
+//   POST /api/comment                { no, text, device } + 학생 { studentId, name } 또는 교수 { role:'prof', staffId, password, name }
+//   POST /api/comment/delete         { id, device }   자기 기기에서 쓴 댓글 지우기
 //   GET  /api/likes?device=<기기ID>  성과물별 좋아요 수 + 이 기기가 누른 번호
 //   POST /api/like                   { no, device, on:true|false }   좋아요 / 취소 (학번 없이)
 //   GET  /api/admin/results          집계 (Authorization: Bearer <ADMIN_KEY>)
-//   GET  /api/admin/export.csv       성과물별 득표·좋아요 CSV   (?sort=likes 좋아요 순, ?type=ballots 는 투표 원장)
+//   GET  /api/admin/export.csv       성과물별 득표·좋아요 CSV   (?sort=likes 좋아요 순, ?type=ballots 투표 원장, ?type=comments 댓글)
+//   GET  /api/admin/comments         댓글 전체(숨긴 것 포함)
+//   POST /api/admin/comment          { id, hidden:true|false }  또는 { id, delete:true }
 //
-// 비밀 값(저장소에 넣지 않음):  ADMIN_KEY, ID_PEPPER  →  `wrangler secret` / 로컬은 .dev.vars
-// 학번은 HMAC-SHA256(ID_PEPPER, 학번) 해시로만 저장한다.
+// 비밀 값(저장소에 넣지 않음):  ADMIN_KEY, ID_PEPPER, PROF_CODE(교수 비밀번호)  →  `wrangler secret` / 로컬은 .dev.vars
+// 학번·사번은 HMAC-SHA256(ID_PEPPER, 값) 해시로만 저장한다.
 
 import bundledEntries from '../../docs/entries.json';
 
@@ -85,7 +91,29 @@ async function db(env) {
       env.DB.prepare('CREATE INDEX IF NOT EXISTS likes_entry_ip ON likes (entry_no, ip_hash)'),
       // 성과물별 좋아요 수(화면을 열 때마다 likes 전체를 세지 않도록 따로 둔다)
       env.DB.prepare('CREATE TABLE IF NOT EXISTS like_counts (entry_no INTEGER PRIMARY KEY, n INTEGER NOT NULL)'),
+      // 댓글: 이름은 화면에 보이고, 학번·사번은 해시로만 둔다
+      env.DB.prepare(
+        `CREATE TABLE IF NOT EXISTS comments (
+           id INTEGER PRIMARY KEY AUTOINCREMENT,
+           entry_no INTEGER NOT NULL,
+           role TEXT NOT NULL,
+           name TEXT NOT NULL,
+           id_hash TEXT NOT NULL,
+           body TEXT NOT NULL,
+           device_hash TEXT,
+           ip_hash TEXT NOT NULL,
+           hidden INTEGER NOT NULL DEFAULT 0,
+           created_at TEXT NOT NULL
+         )`),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS comments_entry ON comments (entry_no, id)'),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS comments_who ON comments (id_hash, entry_no)'),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS comments_ip ON comments (ip_hash, created_at)'),
+      // 교수 비밀번호를 틀린 기록(무작위 대입 막기)
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS prof_tries (ip_hash TEXT NOT NULL, created_at TEXT NOT NULL)'),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS prof_tries_ip ON prof_tries (ip_hash, created_at)'),
     ]);
+    // 예전에 만든 ballots 표에는 role 이 없다 → 한 번 덧붙인다(이미 있으면 오류가 나고, 그대로 지나간다)
+    try { await env.DB.prepare("ALTER TABLE ballots ADD COLUMN role TEXT NOT NULL DEFAULT 'student'").run(); } catch { /* 이미 있음 */ }
     ready = true;
   }
   return env.DB;
@@ -120,6 +148,36 @@ const json = (req, env, status, body) => new Response(JSON.stringify(body), {
 const normId = s => String(s ?? '').normalize('NFKC').replace(/[\s\-_.]/g, '').toUpperCase();
 const normName = s => String(s ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
 
+// ---------- 참여자 확인 ----------
+// 학생: 학번 + 이름.   교수: 사번 + 교수 비밀번호(PROF_CODE, 교수님들께만 알려 드리는 공용 값) + 이름.
+// 교수 비밀번호를 같은 접속 주소(IP)에서 1시간에 PROF_MAX_FAILS 번 넘게 틀리면 잠시 막는다.
+async function identify(req, env, body) {
+  const role = body.role === 'prof' ? 'prof' : 'student';
+  const name = normName(body.name);
+  if (role === 'student') {
+    const id = normId(body.studentId);
+    if (!/^[0-9A-Z]{5,12}$/.test(id) || !/[0-9]/.test(id)) return { err: [400, 'BAD_ID'] };
+    if (name.length < 2 || name.length > 60) return { err: [400, 'BAD_NAME'] };
+    return { role, name, idHash: await hmacHex(env.ID_PEPPER, id) };
+  }
+  const id = normId(body.staffId);
+  if (!/^[0-9A-Z]{3,12}$/.test(id) || !/[0-9]/.test(id)) return { err: [400, 'BAD_STAFF_ID'] };
+  if (name.length < 2 || name.length > 60) return { err: [400, 'BAD_NAME'] };
+  if (!env.PROF_CODE || env.PROF_CODE.length < 4) return { err: [503, 'PROF_NOT_CONFIGURED'] };
+  const d = await db(env);
+  const ih = await hmacHex(env.ID_PEPPER, 'i:' + ipKey(req));
+  const maxFails = Math.max(1, int(env.PROF_MAX_FAILS, 60));
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const fails = Number((await d.prepare('SELECT COUNT(*) AS n FROM prof_tries WHERE ip_hash = ?1 AND created_at > ?2').bind(ih, since).first())?.n || 0);
+  if (fails >= maxFails) return { err: [429, 'TOO_MANY_TRIES'] };
+  const code = String(body.password ?? '').normalize('NFKC').trim();
+  if (!code || !(await safeEqual(code, env.PROF_CODE))) {
+    await d.prepare('INSERT INTO prof_tries (ip_hash, created_at) VALUES (?1, ?2)').bind(ih, new Date().toISOString()).run();
+    return { err: [403, 'BAD_PROF_CODE'] };
+  }
+  return { role, name, idHash: await hmacHex(env.ID_PEPPER, 'p:' + id) };
+}
+
 async function vote(req, env) {
   const r = rules(env);
   if (r.state !== 'open') return json(req, env, 403, { ok: false, code: r.state === 'before' ? 'NOT_OPEN' : 'CLOSED' });
@@ -132,10 +190,8 @@ async function vote(req, env) {
     body = JSON.parse(text);
   } catch { return json(req, env, 400, { ok: false, code: 'BAD_REQUEST' }); }
 
-  const id = normId(body.studentId);
-  if (!/^[0-9A-Z]{5,12}$/.test(id) || !/[0-9]/.test(id)) return json(req, env, 400, { ok: false, code: 'BAD_ID' });
-  const name = normName(body.name);
-  if (name.length < 2 || name.length > 60) return json(req, env, 400, { ok: false, code: 'BAD_NAME' });
+  const who = await identify(req, env, body);
+  if (who.err) return json(req, env, who.err[0], { ok: false, code: who.err[1] });
 
   const valid = await validNumbers(env);
   const raw = Array.isArray(body.choices) ? body.choices : [];
@@ -147,14 +203,13 @@ async function vote(req, env) {
   choices.sort((a, b) => a - b);
   const device = typeof body.device === 'string' && /^[0-9a-f-]{8,40}$/i.test(body.device) ? body.device.toLowerCase() : null;
 
-  const idHash = await hmacHex(env.ID_PEPPER, id);
   const d = await db(env);
   // PRIMARY KEY 충돌이면 한 줄도 들어가지 않는다 → 동시에 두 번 눌러도 1회만 기록
   const res = await d.prepare(
-    'INSERT INTO ballots (id_hash, name, choices, device, created_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(id_hash) DO NOTHING'
-  ).bind(idHash, name, JSON.stringify(choices), device, new Date().toISOString()).run();
+    'INSERT INTO ballots (id_hash, name, choices, device, created_at, role) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(id_hash) DO NOTHING'
+  ).bind(who.idHash, who.name, JSON.stringify(choices), device, new Date().toISOString(), who.role).run();
   if (!res.meta || res.meta.changes !== 1) return json(req, env, 409, { ok: false, code: 'ALREADY_VOTED' });
-  return json(req, env, 200, { ok: true, choices });
+  return json(req, env, 200, { ok: true, choices, role: who.role });
 }
 
 // ---------- 좋아요 ----------
@@ -245,6 +300,115 @@ async function like(req, env) {
   return json(req, env, 429, { ok: false, code: 'LIKE_NET_LIMIT' });
 }
 
+// ---------- 댓글 ----------
+// 쓰기: 학생(학번+이름) 또는 교수(사번+비밀번호+이름). 화면에는 이름과 '교수' 표시만 보인다.
+// 상한(wrangler.jsonc 의 vars): COMMENT_MAX_LEN 글자 수, COMMENT_MAX_PER_ENTRY 한 사람이 한 성과물에 쓸 수 있는 수,
+//   COMMENT_MAX_PER_PERSON 한 사람 전체, COMMENT_MAX_PER_IP_10MIN 같은 접속 주소가 10분에 쓸 수 있는 수
+const commentLimits = env => ({
+  len: Math.max(10, int(env.COMMENT_MAX_LEN, 300)),
+  perEntry: Math.max(1, int(env.COMMENT_MAX_PER_ENTRY, 3)),
+  perPerson: Math.max(1, int(env.COMMENT_MAX_PER_PERSON, 40)),
+  perIp10: Math.max(1, int(env.COMMENT_MAX_PER_IP_10MIN, 200)),
+});
+const cleanText = s => String(s ?? '').normalize('NFKC').replace(/\r\n?/g, '\n')
+  .replace(/[\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim();
+const commentRow = (x, dh) => ({ id: Number(x.id), role: x.role === 'prof' ? 'prof' : 'student', name: x.name, text: x.body, at: x.created_at, mine: !!(dh && x.device_hash === dh) });
+
+async function commentsGet(req, env, url) {
+  if (!env.ID_PEPPER) return json(req, env, 503, { ok: false, code: 'NOT_CONFIGURED' });
+  const d = await db(env);
+  const lim = commentLimits(env);
+  const q = url.searchParams.get('no');
+  if (q === null) {
+    const c = await d.prepare('SELECT entry_no AS no, COUNT(*) AS n FROM comments WHERE hidden = 0 GROUP BY entry_no').all();
+    const counts = {};
+    for (const x of c.results) counts[x.no] = Number(x.n);
+    return json(req, env, 200, { ok: true, state: rules(env).state, counts, maxLen: lim.len, prof: !!env.PROF_CODE });
+  }
+  const no = Number(q);
+  if (!Number.isInteger(no) || !(await validNumbers(env)).has(no)) return json(req, env, 400, { ok: false, code: 'BAD_ENTRY' });
+  const device = deviceOf(url.searchParams.get('device'));
+  const dh = device ? await hmacHex(env.ID_PEPPER, 'd:' + device) : null;
+  const r = await d.prepare('SELECT id, role, name, body, device_hash, created_at FROM comments WHERE entry_no = ?1 AND hidden = 0 ORDER BY id DESC LIMIT 200').bind(no).all();
+  return json(req, env, 200, { ok: true, no, items: r.results.map(x => commentRow(x, dh)) });
+}
+
+async function commentPost(req, env) {
+  const r = rules(env);
+  if (r.state !== 'open') return json(req, env, 403, { ok: false, code: r.state === 'before' ? 'NOT_OPEN' : 'CLOSED' });
+  if (!env.ID_PEPPER) return json(req, env, 503, { ok: false, code: 'NOT_CONFIGURED' });
+  let body;
+  try {
+    const text = await req.text();
+    if (text.length > 6000) throw new Error('too big');
+    body = JSON.parse(text);
+  } catch { return json(req, env, 400, { ok: false, code: 'BAD_REQUEST' }); }
+  const no = body.no;
+  if (!Number.isInteger(no) || !(await validNumbers(env)).has(no)) return json(req, env, 400, { ok: false, code: 'BAD_ENTRY' });
+  const lim = commentLimits(env);
+  const text = cleanText(body.text);
+  if (text.length < 1 || text.length > lim.len) return json(req, env, 400, { ok: false, code: 'BAD_TEXT', max: lim.len });
+  const who = await identify(req, env, body);
+  if (who.err) return json(req, env, who.err[0], { ok: false, code: who.err[1] });
+
+  const d = await db(env);
+  const device = deviceOf(body.device);
+  const dh = device ? await hmacHex(env.ID_PEPPER, 'd:' + device) : null;
+  const ih = await hmacHex(env.ID_PEPPER, 'i:' + ipKey(req));
+  const now = new Date(), since = new Date(now.getTime() - 600_000).toISOString();
+  // 상한 검사와 기록을 한 문장으로(동시에 보내도 상한을 넘지 않는다)
+  const ins = await d.prepare(
+    `INSERT INTO comments (entry_no, role, name, id_hash, body, device_hash, ip_hash, created_at)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+     WHERE (SELECT COUNT(*) FROM comments WHERE id_hash = ?4 AND entry_no = ?1) < ?9
+       AND (SELECT COUNT(*) FROM comments WHERE id_hash = ?4) < ?10
+       AND (SELECT COUNT(*) FROM comments WHERE ip_hash = ?7 AND created_at > ?11) < ?12`
+  ).bind(no, who.role, who.name, who.idHash, text, dh, ih, now.toISOString(), lim.perEntry, lim.perPerson, since, lim.perIp10).run();
+  if (!ins.meta || ins.meta.changes !== 1) {
+    const [a, b] = await d.batch([
+      d.prepare('SELECT COUNT(*) AS n FROM comments WHERE id_hash = ?1 AND entry_no = ?2').bind(who.idHash, no),
+      d.prepare('SELECT COUNT(*) AS n FROM comments WHERE id_hash = ?1').bind(who.idHash),
+    ]);
+    if (Number(a.results[0].n) >= lim.perEntry) return json(req, env, 429, { ok: false, code: 'COMMENT_ENTRY_LIMIT', max: lim.perEntry });
+    if (Number(b.results[0].n) >= lim.perPerson) return json(req, env, 429, { ok: false, code: 'COMMENT_PERSON_LIMIT', max: lim.perPerson });
+    return json(req, env, 429, { ok: false, code: 'COMMENT_RATE_LIMIT' });
+  }
+  const id = Number(ins.meta.last_row_id);
+  const n = Number((await d.prepare('SELECT COUNT(*) AS n FROM comments WHERE entry_no = ?1 AND hidden = 0').bind(no).first())?.n || 0);
+  return json(req, env, 200, { ok: true, count: n, item: { id, role: who.role, name: who.name, text, at: now.toISOString(), mine: !!dh } });
+}
+
+async function commentDelete(req, env) {
+  if (!env.ID_PEPPER) return json(req, env, 503, { ok: false, code: 'NOT_CONFIGURED' });
+  let body;
+  try { body = JSON.parse((await req.text()).slice(0, 1000)); } catch { return json(req, env, 400, { ok: false, code: 'BAD_REQUEST' }); }
+  const device = deviceOf(body.device);
+  if (!device || !Number.isInteger(body.id)) return json(req, env, 400, { ok: false, code: 'BAD_REQUEST' });
+  const d = await db(env);
+  const dh = await hmacHex(env.ID_PEPPER, 'd:' + device);
+  const row = await d.prepare('SELECT entry_no AS no FROM comments WHERE id = ?1 AND device_hash = ?2').bind(body.id, dh).first();
+  if (!row) return json(req, env, 404, { ok: false, code: 'NOT_YOURS' });
+  await d.prepare('DELETE FROM comments WHERE id = ?1 AND device_hash = ?2').bind(body.id, dh).run();
+  const n = Number((await d.prepare('SELECT COUNT(*) AS n FROM comments WHERE entry_no = ?1 AND hidden = 0').bind(row.no).first())?.n || 0);
+  return json(req, env, 200, { ok: true, no: Number(row.no), count: n });
+}
+
+async function adminComments(req, env) {
+  const d = await db(env);
+  const r = await d.prepare('SELECT id, entry_no, role, name, id_hash, body, hidden, created_at FROM comments ORDER BY id DESC LIMIT 2000').all();
+  return json(req, env, 200, { ok: true, items: r.results.map(x => ({ id: Number(x.id), no: Number(x.entry_no), role: x.role, name: x.name, who: x.id_hash.slice(0, 12), text: x.body, hidden: !!x.hidden, at: x.created_at })) });
+}
+async function adminComment(req, env) {
+  let body;
+  try { body = JSON.parse((await req.text()).slice(0, 1000)); } catch { return json(req, env, 400, { ok: false, code: 'BAD_REQUEST' }); }
+  if (!Number.isInteger(body.id)) return json(req, env, 400, { ok: false, code: 'BAD_REQUEST' });
+  const d = await db(env);
+  const res = body.delete === true
+    ? await d.prepare('DELETE FROM comments WHERE id = ?1').bind(body.id).run()
+    : await d.prepare('UPDATE comments SET hidden = ?2 WHERE id = ?1').bind(body.id, body.hidden ? 1 : 0).run();
+  return json(req, env, res.meta.changes === 1 ? 200 : 404, { ok: res.meta.changes === 1 });
+}
+
 // ---------- 관리자 ----------
 async function isAdmin(req, env) {
   if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 16) return false;
@@ -255,20 +419,27 @@ async function isAdmin(req, env) {
 
 async function tally(env) {
   const d = await db(env);
-  const [t, c, dev, days, lk, lkDev] = await Promise.all([
-    d.prepare('SELECT j.value AS no, COUNT(*) AS votes FROM ballots b, json_each(b.choices) j GROUP BY j.value ORDER BY votes DESC, no ASC').all(),
+  const [t, c, dev, days, lk, lkDev, roles, cm] = await Promise.all([
+    d.prepare("SELECT j.value AS no, COUNT(*) AS votes, SUM(CASE WHEN b.role = 'prof' THEN 1 ELSE 0 END) AS prof FROM ballots b, json_each(b.choices) j GROUP BY j.value ORDER BY votes DESC, no ASC").all(),
     d.prepare('SELECT COUNT(*) AS voters, MIN(created_at) AS first_at, MAX(created_at) AS last_at FROM ballots').first(),
     d.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(c), 0) AS ballots FROM (SELECT COUNT(*) AS c FROM ballots WHERE device IS NOT NULL GROUP BY device HAVING c > 1)').first(),
     d.prepare("SELECT substr(datetime(created_at, '+9 hours'), 1, 10) AS day, COUNT(*) AS voters FROM ballots GROUP BY day ORDER BY day").all(),
     d.prepare('SELECT entry_no AS no, n FROM like_counts WHERE n > 0 ORDER BY n DESC, entry_no ASC').all(),
     d.prepare('SELECT COUNT(DISTINCT device_hash) AS devices, MAX(created_at) AS last_at FROM likes').first(),
+    d.prepare("SELECT SUM(CASE WHEN role = 'prof' THEN 1 ELSE 0 END) AS prof, COUNT(*) AS n FROM ballots").first(),
+    d.prepare('SELECT entry_no AS no, COUNT(*) AS n, SUM(hidden) AS hidden FROM comments GROUP BY entry_no').all(),
   ]);
-  const tallies = t.results.map(x => ({ no: Number(x.no), votes: Number(x.votes) }));
+  // votes = 전체, prof = 그중 교수 표, student = 학생 표
+  const tallies = t.results.map(x => ({ no: Number(x.no), votes: Number(x.votes), prof: Number(x.prof || 0), student: Number(x.votes) - Number(x.prof || 0) }));
+  const comments = cm.results.map(x => ({ no: Number(x.no), comments: Number(x.n) - Number(x.hidden || 0), hidden: Number(x.hidden || 0) }));
   const likes = lk.results.map(x => ({ no: Number(x.no), likes: Number(x.n) }));
   return {
     likes, totalLikes: likes.reduce((s, x) => s + x.likes, 0), likeDevices: lkDev.devices, lastLikeAt: lkDev.last_at,
     likeLimits: likeLimits(env),
     totalVoters: c.voters, totalVotes: tallies.reduce((s, x) => s + x.votes, 0),
+    profVoters: Number(roles.prof || 0), studentVoters: Number(roles.n || 0) - Number(roles.prof || 0),
+    comments, totalComments: comments.reduce((s, x) => s + x.comments, 0), hiddenComments: comments.reduce((s, x) => s + x.hidden, 0),
+    commentLimits: commentLimits(env),
     firstAt: c.first_at, lastAt: c.last_at,
     sharedDevices: { devices: dev.n, ballots: dev.ballots },
     perDay: days.results, tallies,
@@ -284,17 +455,24 @@ async function exportCsv(req, env, url) {
   let rows, file;
   if (url.searchParams.get('type') === 'ballots') {
     const all = await d.prepare('SELECT * FROM ballots ORDER BY created_at').all();
-    rows = [['투표시각(KST)', '이름', '학번해시(앞 12자리)', '선택1', '선택2', '선택3', '기기표식(앞 8자리)']];
+    rows = [['투표시각(KST)', '구분', '이름', '학번·사번 해시(앞 12자리)', '선택1', '선택2', '선택3', '기기표식(앞 8자리)']];
     for (const b of all.results) {
       const ch = JSON.parse(b.choices);
-      rows.push([kst(b.created_at), b.name, b.id_hash.slice(0, 12), ch[0] ?? '', ch[1] ?? '', ch[2] ?? '', (b.device || '').slice(0, 8)]);
+      rows.push([kst(b.created_at), b.role === 'prof' ? '교수' : '학생', b.name, b.id_hash.slice(0, 12), ch[0] ?? '', ch[1] ?? '', ch[2] ?? '', (b.device || '').slice(0, 8)]);
     }
     file = 'uc_vote_ballots.csv';
+  } else if (url.searchParams.get('type') === 'comments') {
+    const all = await d.prepare('SELECT * FROM comments ORDER BY entry_no, id').all();
+    rows = [['번호', '작성시각(KST)', '구분', '이름', '학번·사번 해시(앞 12자리)', '댓글', '숨김']];
+    for (const c of all.results) rows.push([c.entry_no, kst(c.created_at), c.role === 'prof' ? '교수' : '학생', c.name, c.id_hash.slice(0, 12), c.body, c.hidden ? '숨김' : '']);
+    file = 'uc_vote_comments.csv';
   } else {
     let entries = listOf(bundledEntries);
     if (env.ENTRIES_URL) { try { const r = await fetch(env.ENTRIES_URL); if (r.ok) entries = listOf(await r.json()); } catch { /* 묶인 사본 */ } }
     const t = await tally(env);
     const votes = new Map(t.tallies.map(x => [x.no, x.votes]));
+    const profV = new Map(t.tallies.map(x => [x.no, x.prof]));
+    const cmt = new Map(t.comments.map(x => [x.no, x.comments]));
     const known = new Set(entries.map(e => Number(e.no)));
     const likes = new Map(t.likes.map(x => [x.no, x.likes]));
     const list = entries.map(e => ({ ...e, no: Number(e.no), votes: votes.get(Number(e.no)) || 0, likes: likes.get(Number(e.no)) || 0 }));
@@ -310,11 +488,13 @@ async function exportCsv(req, env, url) {
     const voteRank = rankBy('votes'), likeRank = rankBy('likes');
     const byLikes = url.searchParams.get('sort') === 'likes';     // ?sort=likes 면 좋아요 순으로 줄을 세운다
     list.sort((a, b) => (byLikes ? b.likes - a.likes || b.votes - a.votes : b.votes - a.votes || b.likes - a.likes) || a.no - b.no);
-    rows = [['득표순위', '번호', '득표수', '좋아요수', '좋아요순위', '과목', '학생·팀', 'Student/Team', '지도교수', '내용']];
+    rows = [['득표순위', '번호', '득표수', '학생 표', '교수 표', '좋아요수', '좋아요순위', '댓글수', '과목', '학생·팀', 'Student/Team', '지도교수', '내용']];
     for (const e of list) {
-      rows.push([voteRank.get(e.no), e.no, e.votes, e.likes, likeRank.get(e.no), e.course || '', e.who || '', e.who_en || '', e.prof || '', e.what || '']);
+      const pv = profV.get(e.no) || 0;
+      rows.push([voteRank.get(e.no), e.no, e.votes, e.votes - pv, pv, e.likes, likeRank.get(e.no), cmt.get(e.no) || 0, e.course || '', e.who || '', e.who_en || '', e.prof || '', e.what || '']);
     }
-    rows.push([]); rows.push(['총 투표자 수', t.totalVoters]); rows.push(['총 득표수', t.totalVotes]);
+    rows.push([]); rows.push(['총 투표자 수', t.totalVoters]); rows.push(['학생 투표자 수', t.studentVoters]); rows.push(['교수 투표자 수', t.profVoters]);
+    rows.push(['총 득표수', t.totalVotes]); rows.push(['총 댓글 수', t.totalComments]);
     rows.push(['총 좋아요 수', t.totalLikes]); rows.push(['좋아요를 누른 기기 수', t.likeDevices]);
     file = byLikes ? 'uc_vote_results_by_likes.csv' : 'uc_vote_results.csv';
   }
@@ -331,6 +511,10 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/+$/, '');
+    if (p.startsWith('/media/')) {   // 영상은 Worker 에 올리지 않는다(파일당 25MiB 제한) → GitHub Pages 로 넘긴다
+      const base = String(env.MEDIA_BASE || '').replace(/\/+$/, '');
+      return base ? Response.redirect(base + url.pathname + url.search, 302) : new Response('Not found', { status: 404 });
+    }
     if (!p.startsWith('/api')) {
       return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
     }
@@ -339,15 +523,20 @@ export default {
     try {
       if (p === '/api/status' && req.method === 'GET') {
         const r = rules(env);
-        return json(req, env, 200, { ok: true, state: r.state, minVotes: r.min, maxVotes: r.max, openAt: r.openAt, closeAt: r.closeAt, configured: !!(env.ID_PEPPER && env.DB) });
+        return json(req, env, 200, { ok: true, state: r.state, minVotes: r.min, maxVotes: r.max, openAt: r.openAt, closeAt: r.closeAt, configured: !!(env.ID_PEPPER && env.DB), prof: !!env.PROF_CODE, comments: true });
       }
       if (p === '/api/vote' && req.method === 'POST') return await vote(req, env);
       if (p === '/api/likes' && req.method === 'GET') return await likesGet(req, env, url);
       if (p === '/api/like' && req.method === 'POST') return await like(req, env);
+      if (p === '/api/comments' && req.method === 'GET') return await commentsGet(req, env, url);
+      if (p === '/api/comment' && req.method === 'POST') return await commentPost(req, env);
+      if (p === '/api/comment/delete' && req.method === 'POST') return await commentDelete(req, env);
       if (p.startsWith('/api/admin/')) {
         if (!(await isAdmin(req, env))) return json(req, env, 401, { ok: false, code: 'UNAUTHORIZED' });
         if (p === '/api/admin/results' && req.method === 'GET') return json(req, env, 200, { ok: true, ...(await tally(env)) });
         if (p === '/api/admin/export.csv' && req.method === 'GET') return await exportCsv(req, env, url);
+        if (p === '/api/admin/comments' && req.method === 'GET') return await adminComments(req, env);
+        if (p === '/api/admin/comment' && req.method === 'POST') return await adminComment(req, env);
       }
       return json(req, env, 404, { ok: false, code: 'NOT_FOUND' });
     } catch (e) {

@@ -1,0 +1,2 @@
+# Cloudflare Worker 에는 영상 파일을 올리지 않는다(파일당 25MiB 제한). 영상은 GitHub Pages 에서 내보내고 Worker 는 그쪽으로 넘겨 준다.
+media/
