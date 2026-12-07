@@ -1,7 +1,9 @@
 {
-  "_도움말": "VIDEO_URL: 유튜브 주소(watch/youtu.be/embed 모두 가능) 또는 mp4 직접 주소(상대경로 media/showcase.mp4 도 가능). 비워 두면 '영상 준비 중' 표시. API_BASE: 투표 서버 주소(예: https://uc-vote.xxxx.workers.dev). 비워 두면 화면과 같은 주소의 /api 를 쓴다.",
+  "_도움말": "VIDEO_URL: 유튜브 주소(watch/youtu.be/embed 모두 가능) 또는 mp4 직접 주소(상대경로 media/showcase.mp4 도 가능). 비워 두면 '영상 준비 중' 표시. API_BASE: 투표 서버 주소(예: https://uc-vote.xxxx.workers.dev). 비워 두면 화면과 같은 주소의 /api 를 쓴다. ENTRY_MEDIA: 칸마다 재생할 성과물 영상 폴더(NN.mp4, NN.jpg, index.json). 빈 문자열이면 '영상 보기' 단추를 끈다. ENTRY_MEDIA_V: 영상을 바꿨을 때 올리는 숫자(캐시 갱신용).",
   "VIDEO_URL": "media/showcase.mp4?v=1796590184",
   "VIDEO_POSTER": "media/showcase.jpg?v=1796590184",
+  "ENTRY_MEDIA": "media/e/",
+  "ENTRY_MEDIA_V": "1796603253",
   "API_BASE": "",
   "MIN_VOTES": 1,
   "MAX_VOTES": 3,

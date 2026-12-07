@@ -96,6 +96,20 @@ section { margin-top: 26px; }
 .list.full .entry:not(.on) .no, .list.full .entry:not(.on) .body, .list.full .entry:not(.on) .tick { opacity: .5; }
 .list.locked .entry { cursor: default; }
 .list.locked .entry:not(.on) .tick { visibility: hidden; }
+/* 칸마다 영상 보기 */
+.watch { margin-top: 7px; justify-self: start; display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 12px 0 0; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font-weight: 700; font-size: 13.5px; cursor: pointer; overflow: hidden; max-width: 100%; white-space: nowrap; transition: border-color .12s, background .12s; }
+.watch .th { position: relative; flex: none; width: 62px; height: 46px; background: #0B1B33; display: grid; place-items: center; }
+.watch .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.watch .th::after { content: ''; position: relative; border-left: 12px solid #fff; border-top: 8px solid transparent; border-bottom: 8px solid transparent; margin-left: 3px; filter: drop-shadow(0 0 3px rgba(0,0,0,.8)); }
+.watch small { color: var(--muted); font-weight: 600; font-size: 11.5px; margin-left: 3px; }
+.watch.on { border-color: var(--navy); background: #EEF2F7; }
+.watch.on .th::after { border: 0; width: 12px; height: 14px; margin: 0; border-left: 4px solid #fff; border-right: 4px solid #fff; }
+.watch:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.eplay { position: relative; margin-top: 6px; background: #000; border-radius: 14px; overflow: hidden; display: grid; justify-items: center; }
+.eplay video { display: block; width: 100%; height: auto; max-height: 74vh; background: #000; }
+.eplay.p video { width: auto; max-width: 100%; height: min(74vh, 640px); }
+.eplay .x { position: absolute; top: 8px; right: 8px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0,0,0,.62); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+.howto i.w { color: var(--navy); }
 .howto { font-size: 13px; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 6px; }
 .howto div { display: flex; gap: 8px; align-items: flex-start; }
 .howto i { flex: none; width: 22px; text-align: center; font-style: normal; font-weight: 800; }
@@ -191,12 +205,13 @@ footer b { color: var(--ink); }
   <section id="s-video">
     <div class="step"><i>1</i><div><h2>종합영상 보기</h2><p class="en">Watch the showcase video</p></div></div>
     <div class="player" id="player"><div class="soon"><b>불러오는 중…</b><span>Loading…</span></div></div>
-    <p class="hint">영상에는 모든 성과물이 번호순으로 나옵니다. 마음에 드는 번호를 기억해 두세요.<br><span class="en">Every work appears in number order. Remember the numbers you like.</span></p>
+    <p class="hint">영상에는 모든 성과물이 번호순으로 나옵니다. 마음에 드는 번호를 기억해 두세요. 아래 칸마다 있는 <b>영상 보기</b>로 성과물을 하나씩 볼 수도 있습니다.<br><span class="en">Every work appears in number order. You can also watch each work on its own card below.</span></p>
   </section>
 
   <section id="s-list">
     <div class="step"><i>2</i><div><h2>성과물 고르기 <span id="rule-ko">(최대 3개)</span></h2><p class="en" id="rule-en">Choose up to 3 different works</p></div></div>
     <div class="howto">
+      <div><i class="w">▶</i><span><b>영상 보기</b>를 누르면 그 성과물 영상만 따로 재생<small>Tap “Watch” on a card to play that work’s own video.</small></span></div>
       <div><i class="h">♥</i><span><b>하트</b>를 누르면 좋아요 — 학번 없이, 성과물마다 한 번 (다시 누르면 취소)<small>Tap the heart to like — no ID needed, once per work (tap again to undo).</small></span></div>
       <div><i class="c">✓</i><span><b>카드</b>를 누르면 투표할 성과물로 선택 — <span id="rule-ko2">최대 3개</span><small id="rule-en2">Tap a card to select it for your vote — up to 3.</small></span></div>
       <div class="fine">좋아요는 중복을 막기 위해 기기 식별값과 접속 정보(IP·브라우저)를 원래 값을 알 수 없는 암호화 값으로만 저장하며, 시상 후 삭제합니다. <span class="en">For likes we store only irreversible hashes of a device ID and connection info (IP, browser) to prevent duplicates; deleted after the awards.</span></div>
@@ -252,7 +267,8 @@ footer b { color: var(--ink); }
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const S = { cfg: {}, entries: [], byNo: new Map(), picks: [], min: 1, max: 3, api: '', server: 'checking', voted: null, busy: false, formInView: false,
-    likes: { counts: {}, mine: new Set(), pending: new Set(), loaded: false, maxPerDevice: 0 } };
+    likes: { counts: {}, mine: new Set(), pending: new Set(), loaded: false, maxPerDevice: 0 },
+    media: {}, mediaBase: 'media/e/', mediaV: '', playing: null };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* 사생활 보호 모드 */ } },
@@ -282,6 +298,7 @@ footer b { color: var(--ink); }
 
   // ---------- 목록 ----------
   function renderList() {
+    closePlayer();
     const q = $('#q').value.trim().toLowerCase();
     const groups = [];
     for (const e of S.entries) {
@@ -307,12 +324,50 @@ footer b { color: var(--ink); }
             <span class="body"><span class="who">${esc(e.who)}</span>
               ${e.who_en && e.who_en !== e.who ? `<span class="who-en">${esc(e.who_en)}</span>` : ''}
               ${e.what ? `<span class="what">${esc(e.what)}</span>` : ''}
-              ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}</span>
+              ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}${watchHtml(e.no)}</span>
             <span class="tick" aria-hidden="true">✓</span></label>`;
         }).join('') + '</div>';
     }).join('');
     syncList();
   }
+  // ---------- 칸마다 영상 ----------
+  const pad2 = n => String(n).padStart(2, '0');
+  const fmtDur = d => { d = Math.max(1, Math.round(d)); return Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0'); };
+  function watchHtml(no) {
+    const m = S.media[no];
+    if (!m) return '';
+    return `<button type="button" class="watch" data-watch="${no}" aria-label="${no}번 영상 보기 Watch video ${fmtDur(m.d)}"><span class="th"><img loading="lazy" decoding="async" alt="" src="${esc(S.mediaBase + pad2(no) + '.jpg' + S.mediaV)}"></span><span>영상 보기<small>Watch · ${fmtDur(m.d)}</small></span></button>`;
+  }
+  function closePlayer() {
+    const box = $('#list .eplay');
+    if (box) {
+      const v = box.querySelector('video');
+      if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+      box.remove();
+    }
+    for (const b of $('#list').querySelectorAll('.watch.on')) b.classList.remove('on');
+    S.playing = null;
+  }
+  function openPlayer(no) {
+    if (S.playing === no) return closePlayer();
+    closePlayer();
+    const card = $(`#list .entry[data-no="${no}"]`), m = S.media[no];
+    if (!card || !m) return;
+    const main = $('#player video');
+    if (main) main.pause();
+    const src = S.mediaBase + pad2(no), box = document.createElement('div');
+    box.className = 'eplay' + (m.h > m.w ? ' p' : '');
+    box.innerHTML = `<button type="button" class="x" aria-label="영상 닫기 Close video">✕</button>
+      <video controls playsinline autoplay preload="auto" poster="${esc(src + '.jpg' + S.mediaV)}" style="aspect-ratio:${Number(m.w) || 16}/${Number(m.h) || 9}" src="${esc(src + '.mp4' + S.mediaV)}">이 브라우저에서는 영상을 재생할 수 없습니다.</video>`;
+    card.after(box);
+    S.playing = no;
+    card.querySelector('.watch')?.classList.add('on');
+    box.querySelector('.x').addEventListener('click', closePlayer);
+    const v = box.querySelector('video');
+    const p = v.play(); if (p && p.catch) p.catch(() => { /* 자동 재생이 막히면 재생 단추로 */ });
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
   // ---------- 좋아요 ----------
   const HEART = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
   function heartHtml(no) {
@@ -550,6 +605,11 @@ footer b { color: var(--ink); }
     } catch {
       $('#list').innerHTML = '<p class="empty">목록을 불러오지 못했습니다. 새로고침해 주세요.<br><span class="en">Could not load the list. Please reload.</span></p>';
     }
+    if (S.cfg.ENTRY_MEDIA !== '') {   // 칸마다 영상: media/e/index.json 에 있는 번호만 단추가 붙는다
+      S.mediaBase = (S.cfg.ENTRY_MEDIA || 'media/e/').replace(/\/*$/, '/');
+      S.mediaV = S.cfg.ENTRY_MEDIA_V ? '?v=' + encodeURIComponent(S.cfg.ENTRY_MEDIA_V) : '';
+      try { const m = await getJson(S.mediaBase + 'index.json'); for (const k of Object.keys(m)) if (S.byNo.has(Number(k))) S.media[Number(k)] = m[k]; } catch { S.media = {}; }
+    }
     try { S.voted = JSON.parse(store.get(S.cfg.STORAGE_KEY) || 'null'); } catch { S.voted = null; }
     try { S.likes.mine = new Set((JSON.parse(store.get(S.cfg.STORAGE_KEY + '_likes') || '[]') || []).map(Number).filter(n => S.byNo.has(n))); } catch { /* 없음 */ }
     if (S.voted) showDone(false); else renderList();
@@ -558,6 +618,8 @@ footer b { color: var(--ink); }
   }
 
   $('#list').addEventListener('click', e => {
+    const w = e.target.closest('[data-watch]');
+    if (w) { e.preventDefault(); e.stopPropagation(); openPlayer(Number(w.dataset.watch)); return; }
     const b = e.target.closest('[data-like]');
     if (b) { e.preventDefault(); e.stopPropagation(); toggleLike(Number(b.dataset.like)); }   // 카드(투표 선택)까지 눌리지 않게
   });
