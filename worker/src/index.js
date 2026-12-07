@@ -603,6 +603,10 @@ export default {
         const r = rules(env);
         return json(req, env, 200, { ok: true, state: r.state, minVotes: r.min, maxVotes: r.max, openAt: r.openAt, closeAt: r.closeAt, configured: !!(env.ID_PEPPER && env.DB), prof: true, comments: true, views: true });
       }
+      // 목록 번호를 바꾼 뒤, 옛 번호로 열려 있던 화면에서 오는 요청은 거절한다(다른 성과물로 기록되는 것을 막는다). 화면은 ?lv=<LIST_V> 를 붙여 보낸다.
+      if (env.LIST_V && req.method === 'POST' && (p === '/api/vote' || p === '/api/like' || p === '/api/view' || p === '/api/comment') && url.searchParams.get('lv') !== env.LIST_V) {
+        return json(req, env, 409, { ok: false, code: 'STALE_LIST' });
+      }
       if (p === '/api/vote' && req.method === 'POST') return await vote(req, env);
       if (p === '/api/likes' && req.method === 'GET') return await likesGet(req, env, url);
       if (p === '/api/like' && req.method === 'POST') return await like(req, env);

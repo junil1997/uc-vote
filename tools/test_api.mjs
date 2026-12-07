@@ -17,6 +17,10 @@ const sid = n => `9${tag}${n}`;
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { cond ? pass++ : fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`); };
 
+// 서버가 LIST_V 를 쓰면 투표·좋아요·댓글·조회 POST 에 ?lv= 를 붙여야 한다(화면과 같게). 점검에서는 fetch 를 감싸 자동으로 붙인다.
+const LIST_V = (fs.readFileSync(new URL('../worker/wrangler.jsonc', import.meta.url), 'utf8').match(/"LIST_V"\s*:\s*"([^"]*)"/) || [])[1] || '';
+const rawFetch = globalThis.fetch;
+globalThis.fetch = (u, o) => rawFetch(LIST_V && typeof u === 'string' && o && o.method === 'POST' && /\/api\/(vote|like|view|comment)$/.test(u) ? u + '?lv=' + LIST_V : u, o);
 const post = (body, headers = {}) => fetch(API + '/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) })
   .then(async r => ({ status: r.status, j: await r.json().catch(() => ({})), h: r.headers }));
 const admin = (p, key = KEY) => fetch(API + p, { headers: key ? { Authorization: 'Bearer ' + key } : {} });
@@ -56,7 +60,7 @@ ok('같은 학번 12건 동시 요청 → 1건만 기록', wins === 1 && dup ===
 
 r = await post({ studentId: sid(5), name: '남의 사이트', choices: [1] }, { Origin: 'https://evil.example' });
 ok('허용되지 않은 사이트에서 온 요청 403', r.status === 403 && r.j.code === 'ORIGIN_NOT_ALLOWED');
-r = await post({ studentId: sid(6), name: '깃허브 페이지', choices: [68] }, { Origin: 'https://junil1997.github.io' });
+r = await post({ studentId: sid(6), name: '깃허브 페이지', choices: [60] }, { Origin: 'https://junil1997.github.io' });
 ok('투표 화면 주소(GitHub Pages)에서 온 요청 200 + CORS 헤더', r.status === 200 && r.h.get('access-control-allow-origin') === 'https://junil1997.github.io');
 
 ok('관리자: 키 없음 401', (await admin('/api/admin/results', '')).status === 401);
@@ -65,7 +69,7 @@ const after = await (await admin('/api/admin/results')).json();
 const diff = no => (after.tallies.find(x => x.no === no)?.votes || 0) - (before.tallies.find(x => x.no === no)?.votes || 0);
 ok('집계: 투표자 +5', after.totalVoters - before.totalVoters === 5, `${before.totalVoters} → ${after.totalVoters}`);
 ok('집계: 득표 +8 (3+1+1+2+1)', after.totalVotes - before.totalVotes === 8, `${before.totalVotes} → ${after.totalVotes}`);
-ok('집계: 1번 +2, 7번 +1, 10번 +1, 68번 +1, 4번 0', diff(1) === 2 && diff(7) === 1 && diff(10) === 1 && diff(68) === 1 && diff(4) === 0);
+ok('집계: 1번 +2, 7번 +1, 10번 +1, 60번 +1, 4번 0', diff(1) === 2 && diff(7) === 1 && diff(10) === 1 && diff(60) === 1 && diff(4) === 0);
 
 let c = await admin('/api/admin/export.csv');
 const bytes = new Uint8Array(await c.arrayBuffer());            // text() 는 BOM 을 떼어 버리므로 바이트로 확인
@@ -261,7 +265,7 @@ try {
     ['내용 없음', { no: 40, text: '   ', studentId: sid(22), name: '가나' }, 400, 'BAD_TEXT'],
     ['너무 긴 내용', { no: 40, text: '가'.repeat(c0.maxLen + 1), studentId: sid(22), name: '가나' }, 400, 'BAD_TEXT'],
     ['없는 번호', { no: 9999, text: '안녕', studentId: sid(22), name: '가나' }, 400, 'BAD_ENTRY'],
-    ['목록에서 뺀 번호(30)', { no: 30, text: '안녕', studentId: sid(22), name: '가나' }, 400, 'BAD_ENTRY'],
+    ['목록에 없는 번호(61)', { no: 61, text: '안녕', studentId: sid(22), name: '가나' }, 400, 'BAD_ENTRY'],
     ['학번 없음', { no: 40, text: '안녕', name: '가나' }, 400, 'BAD_ID'],
     ['이름 없음', { no: 40, text: '안녕', studentId: sid(22) }, 400, 'BAD_NAME'],
   ]) { const x = await cpost(body); ok(`댓글 거절: ${name} → ${status} ${code}`, x.status === status && x.j.code === code, x.status + ' ' + x.j.code); }
@@ -343,7 +347,7 @@ ok('조회수 조회: 열림 상태 + 수 목록', v0.ok && v0.state === 'open' 
     ['기기 ID 없음', { no: 40 }, 'BAD_DEVICE'],
     ['기기 ID 형식 오류', { no: 40, device: 'x' }, 'BAD_DEVICE'],
     ['없는 번호', { no: 9999, device: vdev(4) }, 'BAD_ENTRY'],
-    ['목록에서 뺀 번호(30)', { no: 30, device: vdev(4) }, 'BAD_ENTRY'],
+    ['목록에 없는 번호(61)', { no: 61, device: vdev(4) }, 'BAD_ENTRY'],
     ['음수 번호', { no: -1, device: vdev(4) }, 'BAD_ENTRY'],
     ['번호가 숫자가 아님', { no: '40', device: vdev(4) }, 'BAD_ENTRY'],
   ]) { const x = await vpost(body); ok(`조회수 거절: ${name} → 400 ${code}`, x.status === 400 && x.j.code === code, x.status + ' ' + x.j.code); }
@@ -359,5 +363,12 @@ ok('조회수 조회: 열림 상태 + 수 목록', v0.ok && v0.state === 'open' 
   ok('집계 CSV: 조회수 열 + 합계 줄', head.indexOf('조회수') === 8 && Number(r40.split(',')[8]) === vb(40) + 2 && vc.includes('총 조회수(성과물 영상)') && vc.includes('종합영상 조회수'), head.slice(5, 10).join());
 }
 
+if (LIST_V) {   // 번호가 바뀌기 전 화면(lv 없음·다른 값)에서 온 요청은 거절
+  for (const q of ['', '?lv=old']) {
+    const r = await rawFetch(API + '/api/like' + q, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ no: 1, device: 'stale-device-' + tag + '-0000' }) });
+    const j = await r.json().catch(() => ({}));
+    ok(`옛 목록 화면 거절(${q || 'lv 없음'}): 409 STALE_LIST`, r.status === 409 && j.code === 'STALE_LIST', r.status + ' ' + j.code);
+  }
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

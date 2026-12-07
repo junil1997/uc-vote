@@ -17,7 +17,9 @@ ALL = E   # 한 영상에 든 성과물 구간 계산은 제외 전 목록으로
 XP = os.path.join(ROOT, 'tools', 'exclude.json')
 X = json.load(io.open(XP, encoding='utf-8')) if os.path.exists(XP) else {}
 SKIP = set(X.get('exclude', []))
-E = sorted((e for e in ALL if e['no'] not in SKIP), key=lambda e: e['no'])
+AFTER = {int(k): int(v) for k, v in (X.get('after') or {}).items()}
+ORDER = lambda n: (AFTER[n], 1, n) if n in AFTER else (n, 0, 0)   # make_entries.py 와 같은 순서
+E = sorted((e for e in ALL if e['no'] not in SKIP), key=lambda e: ORDER(e['no']))
 for k, e in enumerate(E, 1):   # 파일 이름에 쓰는 번호(vno): renumber 면 1번부터 차례로, 아니면 원래 번호
     e['vno'] = k if X.get('renumber') else e['no']
 KEEP = set(e['vno'] for e in E)
