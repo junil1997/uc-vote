@@ -48,11 +48,15 @@ def main():
     src = sys.argv[1] if len(sys.argv) > 1 else (OFFICIAL if os.path.exists(OFFICIAL) else MANIFEST)
     temp = os.path.basename(src).lower().startswith('manifest')
     rows = from_manifest(src) if temp else from_official(src)
-    skip = set()
+    skip, renumber = set(), False
     if os.path.exists(EXCLUDE):
-        skip = set(int(n) for n in load(EXCLUDE).get('exclude', []))
+        x = load(EXCLUDE)
+        skip = set(int(n) for n in x.get('exclude', [])); renumber = bool(x.get('renumber'))
     dropped = sorted(r['no'] for r in rows if r['no'] in skip)
-    rows = [r for r in rows if r['no'] not in skip]
+    rows = sorted((r for r in rows if r['no'] not in skip), key=lambda r: r['no'])
+    if renumber:   # 뺀 번호 때문에 생긴 빈 번호를 없앤다: 1번부터 차례로
+        for k, r in enumerate(rows, 1):
+            r['no'] = k
     nos = [r['no'] for r in rows]
     if not rows:
         sys.exit('목록이 비어 있습니다: ' + src)

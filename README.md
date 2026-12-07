@@ -80,6 +80,10 @@ git add docs/entries.json && git commit -m "목록 갱신" && git push
 필드: `no`(번호), `course`, `who`, `who_en`, `prof`, `what` (+ 선택: `course_en`, `what_en`, `prof_en`).
 투표가 시작된 뒤에는 번호를 바꾸지 마세요(표는 번호로 기록됩니다). 서버는 1분 안에 새 목록을 읽습니다.
 
+`tools/exclude.json` 의 `exclude` 에 적은 번호(공식 목록의 원래 번호)는 투표 화면에서 뺀다. `renumber: true` 면 남은 성과물을
+1번부터 차례로 다시 매긴다(지금: 바이브 코딩 29~39번을 빼고 1~57번). 성과물 영상(`docs/media/e/NN.mp4`)과 종합영상 번호판도
+같은 번호로 맞춰야 한다 — 종합영상은 `D:\hf_work\uc_official2_vote2`(make.py → 렌더 → audio.py → finish.py)에서 만든다.
+
 ### 칸마다 성과물 영상 넣기
 ```
 python tools/make_entry_media.py            # 없는 것만 만든다 (--force 는 전부 다시)

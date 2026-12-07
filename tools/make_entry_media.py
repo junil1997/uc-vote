@@ -3,7 +3,7 @@
 #   python tools/make_entry_media.py --force    전부 다시 만든다
 # 입력:  D:\hf_work\uc_official2\entries_full.json  (no, src, ss …)
 # 출력:  docs/media/e/NN.mp4 (480p, 작게)  ·  docs/media/e/NN.jpg (대표 화면)  ·  docs/media/e/index.json (길이·가로세로)
-import io, json, os, subprocess, sys
+import io, json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,13 +15,16 @@ os.makedirs(OUT, exist_ok=True)
 E = json.load(io.open(SRC, encoding='utf-8'))['entries']
 ALL = E   # 한 영상에 든 성과물 구간 계산은 제외 전 목록으로 한다
 XP = os.path.join(ROOT, 'tools', 'exclude.json')
-SKIP = set(json.load(io.open(XP, encoding='utf-8')).get('exclude', [])) if os.path.exists(XP) else set()
-E = [e for e in ALL if e['no'] not in SKIP]
-for n in SKIP:   # 뺀 번호의 영상·대표 화면은 지운다
-    for ext in ('mp4', 'jpg'):
-        f = os.path.join(OUT, f'{int(n):02d}.{ext}')
-        if os.path.exists(f):
-            os.remove(f)
+X = json.load(io.open(XP, encoding='utf-8')) if os.path.exists(XP) else {}
+SKIP = set(X.get('exclude', []))
+E = sorted((e for e in ALL if e['no'] not in SKIP), key=lambda e: e['no'])
+for k, e in enumerate(E, 1):   # 파일 이름에 쓰는 번호(vno): renumber 면 1번부터 차례로, 아니면 원래 번호
+    e['vno'] = k if X.get('renumber') else e['no']
+KEEP = set(e['vno'] for e in E)
+for f in os.listdir(OUT):   # 목록에 없는 번호의 영상·대표 화면은 지운다
+    m = re.match(r'^(\d+)\.(mp4|jpg)$', f)
+    if m and int(m.group(1)) not in KEEP:
+        os.remove(os.path.join(OUT, f))
 by_src = {}
 for e in ALL:
     by_src.setdefault(e['src'], []).append(e)
@@ -42,7 +45,7 @@ def probe(p):
 
 
 def job(e):
-    no = e['no']
+    no = e['vno']
     src = e['src']
     mp4 = os.path.join(OUT, f'{no:02d}.mp4')
     jpg = os.path.join(OUT, f'{no:02d}.jpg')
