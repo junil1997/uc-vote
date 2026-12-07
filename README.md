@@ -81,8 +81,12 @@ git add docs/entries.json && git commit -m "목록 갱신" && git push
 투표가 시작된 뒤에는 번호를 바꾸지 마세요(표는 번호로 기록됩니다). 서버는 1분 안에 새 목록을 읽습니다.
 
 `tools/exclude.json` 의 `exclude` 에 적은 번호(공식 목록의 원래 번호)는 투표 화면에서 뺀다. `renumber: true` 면 남은 성과물을
-1번부터 차례로 다시 매긴다(지금: 바이브 코딩 29~39번을 빼고 1~57번). 성과물 영상(`docs/media/e/NN.mp4`)과 종합영상 번호판도
-같은 번호로 맞춰야 한다 — 종합영상은 `D:\hf_work\uc_official2_vote2`(make.py → 렌더 → audio.py → finish.py)에서 만든다.
+1번부터 차례로 다시 매긴다. `after` 에 적은 번호는 번호순 대신 지정한 번호 바로 뒤에 둔다
+(지금: 바이브 코딩 29~39번을 빼고, 서수지 교수 추가 3팀 69~71번을 17번 뒤에 넣어 1~60번). 성과물 영상(`docs/media/e/NN.mp4`)과 종합영상 번호판도
+같은 번호로 맞춰야 한다 — 종합영상은 `D:\hf_work\uc_official2_vote3`(setup3.py → tts → make.py → render.sh → audio.py → finish.py)에서 만든다.
+
+번호를 바꿀 때는 `worker/wrangler.jsonc` 와 `docs/config.json` 의 `LIST_V` 를 함께 올린다(옛 번호로 열려 있던 화면의 투표·좋아요·댓글·조회를 서버가 거절하고 화면이 새로 고친다).
+이미 쌓인 기록의 번호는 DB 에서 옮겨야 한다(예: `tools/migrate_1207b.mjs`).
 
 ### 칸마다 성과물 영상 넣기
 ```
