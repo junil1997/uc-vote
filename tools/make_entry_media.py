@@ -13,8 +13,17 @@ FORCE = '--force' in sys.argv
 os.makedirs(OUT, exist_ok=True)
 
 E = json.load(io.open(SRC, encoding='utf-8'))['entries']
+ALL = E   # 한 영상에 든 성과물 구간 계산은 제외 전 목록으로 한다
+XP = os.path.join(ROOT, 'tools', 'exclude.json')
+SKIP = set(json.load(io.open(XP, encoding='utf-8')).get('exclude', [])) if os.path.exists(XP) else set()
+E = [e for e in ALL if e['no'] not in SKIP]
+for n in SKIP:   # 뺀 번호의 영상·대표 화면은 지운다
+    for ext in ('mp4', 'jpg'):
+        f = os.path.join(OUT, f'{int(n):02d}.{ext}')
+        if os.path.exists(f):
+            os.remove(f)
 by_src = {}
-for e in E:
+for e in ALL:
     by_src.setdefault(e['src'], []).append(e)
 
 

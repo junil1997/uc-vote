@@ -10,6 +10,7 @@ OUT = os.path.join(ROOT, 'docs', 'entries.json')
 OFFICIAL = r'D:\hf_work\uc_official\entries.json'
 MANIFEST = r'D:\hf_work\uc_yt\manifest.json'
 FIELDS = ('no', 'course', 'who', 'who_en', 'prof', 'what')
+EXCLUDE = os.path.join(ROOT, 'tools', 'exclude.json')   # 투표 화면에서 뺄 번호
 
 
 def load(p):
@@ -47,6 +48,11 @@ def main():
     src = sys.argv[1] if len(sys.argv) > 1 else (OFFICIAL if os.path.exists(OFFICIAL) else MANIFEST)
     temp = os.path.basename(src).lower().startswith('manifest')
     rows = from_manifest(src) if temp else from_official(src)
+    skip = set()
+    if os.path.exists(EXCLUDE):
+        skip = set(int(n) for n in load(EXCLUDE).get('exclude', []))
+    dropped = sorted(r['no'] for r in rows if r['no'] in skip)
+    rows = [r for r in rows if r['no'] not in skip]
     nos = [r['no'] for r in rows]
     if not rows:
         sys.exit('목록이 비어 있습니다: ' + src)
@@ -59,6 +65,8 @@ def main():
     kind = '임시(manifest)' if temp else '공식'
     print('%s 목록 %d건 (번호 %d~%d) -> %s' % (kind, len(rows), min(nos), max(nos), OUT))
     print('출처:', src)
+    if dropped:
+        print('제외(tools/exclude.json): %d건 %s' % (len(dropped), dropped))
 
 
 if __name__ == '__main__':
