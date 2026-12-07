@@ -53,6 +53,13 @@ git add docs/entries.json && git commit -m "목록 갱신" && git push
 필드: `no`(번호), `course`, `who`, `who_en`, `prof`, `what` (+ 선택: `course_en`, `what_en`, `prof_en`).
 투표가 시작된 뒤에는 번호를 바꾸지 마세요(표는 번호로 기록됩니다). 서버는 1분 안에 새 목록을 읽습니다.
 
+### 칸마다 성과물 영상 넣기
+```
+python tools/make_entry_media.py            # 없는 것만 만든다 (--force 는 전부 다시)
+```
+`D:/hf_work/uc_official2/entries_full.json` 의 번호별 원본 영상을 480p 로 줄여 `docs/media/e/NN.mp4`, 대표 화면 `NN.jpg`, 목록 `index.json` 을 만든다.
+화면은 `index.json` 에 있는 번호에만 '영상 보기' 단추를 붙인다. 영상을 바꾼 뒤에는 `docs/config.json` 의 `ENTRY_MEDIA_V` 숫자를 올린다.
+
 ### 영상 연결하기
 ```
 node tools/set_video.mjs "https://youtu.be/영상ID"            # 유튜브(일부공개)
