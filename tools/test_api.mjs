@@ -1,5 +1,5 @@
 // 투표 API 동작 점검 (로컬 `wrangler dev` 또는 배포된 서버)
-//   node tools/test_api.mjs [API 주소]      기본값 http://127.0.0.1:8787   (투표 · 좋아요 · 교수 투표 · 댓글)
+//   node tools/test_api.mjs [API 주소]      기본값 http://127.0.0.1:8787   (투표 · 좋아요 · 교수 투표 · 댓글 · 조회수)
 // 주의: 실제 투표 기록을 남긴다. 운영 서버에는 쓰지 말 것(로컬 전용). 관리자 키는 worker/.dev.vars(로컬 시험용)에서 읽는다.
 import fs from 'fs';
 import path from 'path';
@@ -295,6 +295,49 @@ try {
   const end = await (await fetch(API + '/api/comments')).json();
   const clean = Object.keys({ ...end.counts, ...c0.counts }).every(no => (end.counts[no] || 0) === (c0.counts[no] || 0));
   ok(`뒷정리: 시험 댓글 ${cmade.length}건 삭제 후 수가 처음과 같음`, clean);
+}
+
+// ================= 조회수 =================
+// 같은 기기는 성과물마다 1번만 센다. 시험 조회수는 로컬 DB 에 남는다(지우는 API 가 없음).
+console.log('\n--- 조회수 ---');
+const vdev = n => `00000000-0000-4000-a000-${tag}${String(n).padStart(6, '0')}`;
+const vpost = (body, headers = {}) => fetch(API + '/api/view', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })
+  .then(async r => ({ status: r.status, j: await r.json().catch(() => ({})) }));
+const vget = async () => (await fetch(API + '/api/views')).json();
+const v0 = await vget();
+const vb = no => v0.counts[no] || 0;
+ok('조회수 조회: 열림 상태 + 수 목록', v0.ok && v0.state === 'open' && typeof v0.counts === 'object' && st.views === true);
+{
+  let k = await vpost({ no: 40, device: vdev(1) });
+  ok('영상 재생 → 조회수 +1', k.status === 200 && k.j.ok && k.j.counted === true && k.j.count === vb(40) + 1, JSON.stringify(k.j));
+  k = await vpost({ no: 40, device: vdev(1) });
+  ok('같은 기기가 같은 성과물을 다시 재생 → 수 그대로', k.status === 200 && k.j.counted === false && k.j.count === vb(40) + 1, JSON.stringify(k.j));
+  const burst = await Promise.all(Array.from({ length: 8 }, () => vpost({ no: 41, device: vdev(2) })));
+  ok('같은 기기 8건 동시 → 1번만 센다', burst.filter(x => x.j.counted).length === 1 && (await vget()).counts[41] === vb(41) + 1, `센 것 ${burst.filter(x => x.j.counted).length}건`);
+  k = await vpost({ no: 40, device: vdev(3) });
+  ok('다른 기기는 +1', k.status === 200 && k.j.counted && k.j.count === vb(40) + 2);
+  k = await vpost({ no: 41, device: vdev(1) });
+  ok('같은 기기도 다른 성과물은 +1', k.status === 200 && k.j.counted && k.j.count === vb(41) + 2);
+  k = await vpost({ no: 0, device: vdev(1) });
+  ok('0번(종합영상) 조회수 +1', k.status === 200 && k.j.counted && k.j.count === vb(0) + 1, JSON.stringify(k.j));
+  for (const [name, body, code] of [
+    ['기기 ID 없음', { no: 40 }, 'BAD_DEVICE'],
+    ['기기 ID 형식 오류', { no: 40, device: 'x' }, 'BAD_DEVICE'],
+    ['없는 번호', { no: 9999, device: vdev(4) }, 'BAD_ENTRY'],
+    ['목록에서 뺀 번호(30)', { no: 30, device: vdev(4) }, 'BAD_ENTRY'],
+    ['음수 번호', { no: -1, device: vdev(4) }, 'BAD_ENTRY'],
+    ['번호가 숫자가 아님', { no: '40', device: vdev(4) }, 'BAD_ENTRY'],
+  ]) { const x = await vpost(body); ok(`조회수 거절: ${name} → 400 ${code}`, x.status === 400 && x.j.code === code, x.status + ' ' + x.j.code); }
+  k = await vpost({ no: 40, device: vdev(5) }, { Origin: 'https://evil.example' });
+  ok('허용되지 않은 사이트에서 온 조회 403', k.status === 403);
+  const now = await vget();
+  const res = await (await admin('/api/admin/results')).json();
+  ok('집계: 조회수가 공개 수치와 같고 종합영상은 따로', res.views.every(x => now.counts[x.no] === x.views) && !res.views.some(x => x.no === 0) && res.showcaseViews === now.counts[0]
+    && res.totalViews === Object.entries(now.counts).filter(([no]) => no !== '0').reduce((s, [, n]) => s + n, 0) && res.views.find(x => x.no === 40).views === vb(40) + 2, `총 ${res.totalViews}, 종합영상 ${res.showcaseViews}`);
+  ok('집계: 조회수는 투표·좋아요 수에 섞이지 않음', res.totalVotes >= after.totalVotes && !JSON.stringify(res).includes(vdev(1)));
+  const vc = await (await admin('/api/admin/export.csv')).text();
+  const head = vc.split('\r\n')[0].replace(/^\uFEFF/, '').split(','), r40 = vc.split('\r\n').find(l => l.split(',')[1] === '40');
+  ok('집계 CSV: 조회수 열 + 합계 줄', head.indexOf('조회수') === 8 && Number(r40.split(',')[8]) === vb(40) + 2 && vc.includes('총 조회수(성과물 영상)') && vc.includes('종합영상 조회수'), head.slice(5, 10).join());
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

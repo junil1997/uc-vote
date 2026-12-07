@@ -8,6 +8,8 @@
 //   POST /api/comment/delete         { id, device }   자기 기기에서 쓴 댓글 지우기
 //   GET  /api/likes?device=<기기ID>  성과물별 좋아요 수 + 이 기기가 누른 번호
 //   POST /api/like                   { no, device, on:true|false }   좋아요 / 취소 (학번 없이)
+//   GET  /api/views                  성과물별 조회수 (0번 = 종합영상)
+//   POST /api/view                   { no, device }   영상을 재생하면 조회수 +1 (같은 기기는 성과물마다 1번)
 //   GET  /api/admin/results          집계 (Authorization: Bearer <ADMIN_KEY>)
 //   GET  /api/admin/export.csv       성과물별 득표·좋아요 CSV   (?sort=likes 좋아요 순, ?type=ballots 투표 원장, ?type=comments 댓글)
 //   GET  /api/admin/comments         댓글 전체(숨긴 것 포함)
@@ -91,6 +93,10 @@ async function db(env) {
       env.DB.prepare('CREATE INDEX IF NOT EXISTS likes_entry_ip ON likes (entry_no, ip_hash)'),
       // 성과물별 좋아요 수(화면을 열 때마다 likes 전체를 세지 않도록 따로 둔다)
       env.DB.prepare('CREATE TABLE IF NOT EXISTS like_counts (entry_no INTEGER PRIMARY KEY, n INTEGER NOT NULL)'),
+      // 조회수: (성과물 번호, 기기 해시) 가 유일 → 같은 기기는 성과물마다 1번만 센다. 0번 = 종합영상
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS views (entry_no INTEGER NOT NULL, device_hash TEXT NOT NULL, ip_hash TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (entry_no, device_hash))'),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS views_entry_ip ON views (entry_no, ip_hash)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS view_counts (entry_no INTEGER PRIMARY KEY, n INTEGER NOT NULL)'),
       // 댓글: 이름은 화면에 보이고, 학번·사번은 해시로만 둔다
       env.DB.prepare(
         `CREATE TABLE IF NOT EXISTS comments (
@@ -409,6 +415,52 @@ async function adminComment(req, env) {
   return json(req, env, res.meta.changes === 1 ? 200 : 404, { ok: res.meta.changes === 1 });
 }
 
+// ---------- 조회수 ----------
+// 성과물 영상을 재생하면 1회. 같은 기기는 성과물마다 1번만 센다(0번 = 종합영상). 학번 없이 센다.
+// VIEW_MAX_PER_IP: 같은 접속 주소가 한 성과물에 올릴 수 있는 조회수(0 = 제한 없음). 기기 ID 를 바꿔 가며 부풀리는 것을 줄인다.
+const viewLimit = env => Math.max(0, int(env.VIEW_MAX_PER_IP, 500));
+const VIEW_RECOUNT = `INSERT INTO view_counts (entry_no, n) VALUES (?1, (SELECT COUNT(*) FROM views WHERE entry_no = ?1))
+  ON CONFLICT(entry_no) DO UPDATE SET n = excluded.n`;
+
+async function viewsGet(req, env) {
+  if (!env.ID_PEPPER) return json(req, env, 503, { ok: false, code: 'NOT_CONFIGURED' });
+  const d = await db(env);
+  const c = await d.prepare('SELECT entry_no AS no, n FROM view_counts WHERE n > 0').all();
+  const counts = {};
+  for (const x of c.results) counts[x.no] = Number(x.n);
+  return json(req, env, 200, { ok: true, state: rules(env).state, counts });
+}
+
+async function viewPost(req, env) {
+  const r = rules(env);
+  if (r.state !== 'open') return json(req, env, 403, { ok: false, code: r.state === 'before' ? 'NOT_OPEN' : 'CLOSED' });
+  if (!env.ID_PEPPER) return json(req, env, 503, { ok: false, code: 'NOT_CONFIGURED' });
+  let body;
+  try {
+    const text = await req.text();
+    if (text.length > 1000) throw new Error('too big');
+    body = JSON.parse(text);
+  } catch { return json(req, env, 400, { ok: false, code: 'BAD_REQUEST' }); }
+  const device = deviceOf(body.device);
+  if (!device) return json(req, env, 400, { ok: false, code: 'BAD_DEVICE' });
+  const no = body.no;
+  if (!Number.isInteger(no) || !(no === 0 || (await validNumbers(env)).has(no))) return json(req, env, 400, { ok: false, code: 'BAD_ENTRY' });
+
+  const d = await db(env);
+  const [dh, ih] = await Promise.all([hmacHex(env.ID_PEPPER, 'd:' + device), hmacHex(env.ID_PEPPER, 'i:' + ipKey(req))]);
+  // 이미 센 기기면 PRIMARY KEY 충돌로 아무 일도 없다. 상한 검사와 기록을 한 문장으로 처리한다.
+  const [ins] = await d.batch([
+    d.prepare(
+      `INSERT OR IGNORE INTO views (entry_no, device_hash, ip_hash, created_at)
+       SELECT ?1, ?2, ?3, ?4
+       WHERE ?5 = 0 OR (SELECT COUNT(*) FROM views WHERE entry_no = ?1 AND ip_hash = ?3) < ?5`
+    ).bind(no, dh, ih, new Date().toISOString(), viewLimit(env)),
+    d.prepare(VIEW_RECOUNT).bind(no),
+  ]);
+  const n = Number((await d.prepare('SELECT n FROM view_counts WHERE entry_no = ?1').bind(no).first())?.n || 0);
+  return json(req, env, 200, { ok: true, no, counted: ins.meta.changes === 1, count: n });
+}
+
 // ---------- 관리자 ----------
 async function isAdmin(req, env) {
   if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 16) return false;
@@ -419,7 +471,7 @@ async function isAdmin(req, env) {
 
 async function tally(env) {
   const d = await db(env);
-  const [t, c, dev, days, lk, lkDev, roles, cm] = await Promise.all([
+  const [t, c, dev, days, lk, lkDev, roles, cm, vw] = await Promise.all([
     d.prepare("SELECT j.value AS no, COUNT(*) AS votes, SUM(CASE WHEN b.role = 'prof' THEN 1 ELSE 0 END) AS prof FROM ballots b, json_each(b.choices) j GROUP BY j.value ORDER BY votes DESC, no ASC").all(),
     d.prepare('SELECT COUNT(*) AS voters, MIN(created_at) AS first_at, MAX(created_at) AS last_at FROM ballots').first(),
     d.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(c), 0) AS ballots FROM (SELECT COUNT(*) AS c FROM ballots WHERE device IS NOT NULL GROUP BY device HAVING c > 1)').first(),
@@ -428,6 +480,7 @@ async function tally(env) {
     d.prepare('SELECT COUNT(DISTINCT device_hash) AS devices, MAX(created_at) AS last_at FROM likes').first(),
     d.prepare("SELECT SUM(CASE WHEN role = 'prof' THEN 1 ELSE 0 END) AS prof, COUNT(*) AS n FROM ballots").first(),
     d.prepare('SELECT entry_no AS no, COUNT(*) AS n, SUM(hidden) AS hidden FROM comments GROUP BY entry_no').all(),
+    d.prepare('SELECT entry_no AS no, n FROM view_counts WHERE n > 0 ORDER BY n DESC, entry_no ASC').all(),
   ]);
   // votes = 전체, prof = 그중 교수 표, student = 학생 표
   const tallies = t.results.map(x => ({ no: Number(x.no), votes: Number(x.votes), prof: Number(x.prof || 0), student: Number(x.votes) - Number(x.prof || 0) }));
@@ -435,6 +488,10 @@ async function tally(env) {
   const likes = lk.results.map(x => ({ no: Number(x.no), likes: Number(x.n) }));
   return {
     likes, totalLikes: likes.reduce((s, x) => s + x.likes, 0), likeDevices: lkDev.devices, lastLikeAt: lkDev.last_at,
+    // 조회수: views = 성과물 영상(0번 제외), showcaseViews = 종합영상(0번)
+    views: vw.results.filter(x => Number(x.no) !== 0).map(x => ({ no: Number(x.no), views: Number(x.n) })),
+    totalViews: vw.results.filter(x => Number(x.no) !== 0).reduce((s, x) => s + Number(x.n), 0),
+    showcaseViews: Number(vw.results.find(x => Number(x.no) === 0)?.n || 0), viewLimit: viewLimit(env),
     likeLimits: likeLimits(env),
     totalVoters: c.voters, totalVotes: tallies.reduce((s, x) => s + x.votes, 0),
     profVoters: Number(roles.prof || 0), studentVoters: Number(roles.n || 0) - Number(roles.prof || 0),
@@ -473,6 +530,7 @@ async function exportCsv(req, env, url) {
     const votes = new Map(t.tallies.map(x => [x.no, x.votes]));
     const profV = new Map(t.tallies.map(x => [x.no, x.prof]));
     const cmt = new Map(t.comments.map(x => [x.no, x.comments]));
+    const vws = new Map(t.views.map(x => [x.no, x.views]));
     const known = new Set(entries.map(e => Number(e.no)));
     const likes = new Map(t.likes.map(x => [x.no, x.likes]));
     const list = entries.map(e => ({ ...e, no: Number(e.no), votes: votes.get(Number(e.no)) || 0, likes: likes.get(Number(e.no)) || 0 }));
@@ -488,13 +546,13 @@ async function exportCsv(req, env, url) {
     const voteRank = rankBy('votes'), likeRank = rankBy('likes');
     const byLikes = url.searchParams.get('sort') === 'likes';     // ?sort=likes 면 좋아요 순으로 줄을 세운다
     list.sort((a, b) => (byLikes ? b.likes - a.likes || b.votes - a.votes : b.votes - a.votes || b.likes - a.likes) || a.no - b.no);
-    rows = [['득표순위', '번호', '득표수', '학생 표', '교수 표', '좋아요수', '좋아요순위', '댓글수', '과목', '학생·팀', 'Student/Team', '지도교수', '내용']];
+    rows = [['득표순위', '번호', '득표수', '학생 표', '교수 표', '좋아요수', '좋아요순위', '댓글수', '조회수', '과목', '학생·팀', 'Student/Team', '지도교수', '내용']];
     for (const e of list) {
       const pv = profV.get(e.no) || 0;
-      rows.push([voteRank.get(e.no), e.no, e.votes, e.votes - pv, pv, e.likes, likeRank.get(e.no), cmt.get(e.no) || 0, e.course || '', e.who || '', e.who_en || '', e.prof || '', e.what || '']);
+      rows.push([voteRank.get(e.no), e.no, e.votes, e.votes - pv, pv, e.likes, likeRank.get(e.no), cmt.get(e.no) || 0, vws.get(e.no) || 0, e.course || '', e.who || '', e.who_en || '', e.prof || '', e.what || '']);
     }
     rows.push([]); rows.push(['총 투표자 수', t.totalVoters]); rows.push(['학생 투표자 수', t.studentVoters]); rows.push(['교수 투표자 수', t.profVoters]);
-    rows.push(['총 득표수', t.totalVotes]); rows.push(['총 댓글 수', t.totalComments]);
+    rows.push(['총 득표수', t.totalVotes]); rows.push(['총 댓글 수', t.totalComments]); rows.push(['총 조회수(성과물 영상)', t.totalViews]); rows.push(['종합영상 조회수', t.showcaseViews]);
     rows.push(['총 좋아요 수', t.totalLikes]); rows.push(['좋아요를 누른 기기 수', t.likeDevices]);
     file = byLikes ? 'uc_vote_results_by_likes.csv' : 'uc_vote_results.csv';
   }
@@ -523,11 +581,13 @@ export default {
     try {
       if (p === '/api/status' && req.method === 'GET') {
         const r = rules(env);
-        return json(req, env, 200, { ok: true, state: r.state, minVotes: r.min, maxVotes: r.max, openAt: r.openAt, closeAt: r.closeAt, configured: !!(env.ID_PEPPER && env.DB), prof: !!env.PROF_CODE, comments: true });
+        return json(req, env, 200, { ok: true, state: r.state, minVotes: r.min, maxVotes: r.max, openAt: r.openAt, closeAt: r.closeAt, configured: !!(env.ID_PEPPER && env.DB), prof: !!env.PROF_CODE, comments: true, views: true });
       }
       if (p === '/api/vote' && req.method === 'POST') return await vote(req, env);
       if (p === '/api/likes' && req.method === 'GET') return await likesGet(req, env, url);
       if (p === '/api/like' && req.method === 'POST') return await like(req, env);
+      if (p === '/api/views' && req.method === 'GET') return await viewsGet(req, env);
+      if (p === '/api/view' && req.method === 'POST') return await viewPost(req, env);
       if (p === '/api/comments' && req.method === 'GET') return await commentsGet(req, env, url);
       if (p === '/api/comment' && req.method === 'POST') return await commentPost(req, env);
       if (p === '/api/comment/delete' && req.method === 'POST') return await commentDelete(req, env);

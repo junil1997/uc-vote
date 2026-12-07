@@ -113,6 +113,12 @@ section { margin-top: 26px; }
 /* 칸 아래 단추 줄 · 댓글 */
 .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .acts .watch { margin-top: 0; }
+.vcnt { display: inline-flex; align-items: center; gap: 5px; height: 46px; padding: 0 4px; color: var(--muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.vcnt[hidden], .vshow[hidden] { display: none; }
+.vcnt svg, .vshow svg { fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
+.vcnt b, .vshow b { color: var(--navy); font-variant-numeric: tabular-nums; }
+.vshow { display: flex; align-items: center; gap: 6px; margin: 8px 2px 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+.vshow .en { font-weight: 500; font-size: 12px; }
 .cbtn { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; transition: border-color .12s, background .12s; }
 .cbtn svg { fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
 .cbtn b { font-variant-numeric: tabular-nums; color: #6B4FBB; }
@@ -243,6 +249,7 @@ footer b { color: var(--ink); }
   <section id="s-video">
     <div class="step"><i>1</i><div><h2>종합영상 보기</h2><p class="en">Watch the showcase video</p></div></div>
     <div class="player" id="player"><div class="soon"><b>불러오는 중…</b><span>Loading…</span></div></div>
+    <p class="vshow" id="vshow" hidden></p>
     <p class="hint">영상에는 모든 성과물이 번호순으로 나옵니다. 마음에 드는 번호를 기억해 두세요. 아래 칸마다 있는 <b>영상 보기</b>로 성과물을 하나씩 볼 수도 있습니다.<br><span class="en">Every work appears in number order. You can also watch each work on its own card below.</span><br>※ 종합영상의 29~39번은 투표 대상이 아니어서 아래 목록에 없습니다. <span class="en">Nos. 29–39 in the video are not part of the vote.</span></p>
   </section>
 
@@ -329,6 +336,7 @@ footer b { color: var(--ink); }
     } else if (/\.(mp4|m4v|webm|mov)([?#]|$)/i.test(url) || S.cfg.VIDEO_TYPE === 'file') {
       const poster = S.cfg.VIDEO_POSTER ? ` poster="${esc(S.cfg.VIDEO_POSTER)}"` : '';
       box.innerHTML = `<video controls playsinline preload="metadata"${poster} src="${esc(url)}">이 브라우저에서는 영상을 재생할 수 없습니다.</video>`;
+      box.querySelector('video').addEventListener('playing', () => sendView(0), { once: true });
     } else {   // 그 밖의 임베드 주소(Cloudflare Stream, Vimeo 등)
       box.innerHTML = `<iframe src="${esc(url)}" title="국제학부 성과공유회 종합영상 Showcase video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
     }
@@ -362,7 +370,7 @@ footer b { color: var(--ink); }
             <span class="body"><span class="who">${esc(e.who)}</span>
               ${e.who_en && e.who_en !== e.who ? `<span class="who-en">${esc(e.who_en)}</span>` : ''}
               ${e.what ? `<span class="what">${esc(e.what)}</span>` : ''}
-              ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}<span class="acts">${watchHtml(e.no)}${cbtnHtml(e.no)}</span></span>
+              ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}<span class="acts">${watchHtml(e.no)}${cbtnHtml(e.no)}${vcntHtml(e.no)}</span></span>
             <span class="tick" aria-hidden="true">✓</span></label>`;
         }).join('') + '</div>';
     }).join('');
@@ -402,8 +410,46 @@ footer b { color: var(--ink); }
     card.querySelector('.watch')?.classList.add('on');
     box.querySelector('.x').addEventListener('click', closePlayer);
     const v = box.querySelector('video');
+    v.addEventListener('playing', () => sendView(no), { once: true });
     const p = v.play(); if (p && p.catch) p.catch(() => { /* 자동 재생이 막히면 재생 단추로 */ });
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ---------- 조회수 (영상을 재생하면 1회, 같은 기기는 성과물마다 1번. 0번 = 종합영상) ----------
+  const V = { counts: null, sent: null };
+  const EYE = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  function vcntHtml(no) {
+    if (!S.media[no]) return '';
+    const n = V.counts ? (V.counts[no] || 0) : null;
+    return `<span class="vcnt" data-vc="${no}"${n === null ? ' hidden' : ''} title="조회수 Views">${EYE}<span>조회</span><b>${n === null ? '' : n}</b></span>`;
+  }
+  function syncViews() {
+    if (!V.counts) return;
+    for (const el of $('#list').querySelectorAll('.vcnt')) { el.hidden = false; el.lastElementChild.textContent = V.counts[Number(el.dataset.vc)] || 0; }
+    const sh = $('#vshow');
+    if (sh && $('#player video')) { const n = V.counts[0] || 0; sh.hidden = false; sh.innerHTML = `${EYE}<span>조회수 <b>${n}</b>회</span><span class="en">${n} view${n === 1 ? '' : 's'}</span>`; }
+  }
+  async function loadViews() {
+    try {
+      const r = await fetch(S.api + '/api/views', { cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok || !j.ok) return;
+      V.counts = j.counts || {}; syncViews();
+    } catch { /* 수 표시 없이 둔다 */ }
+  }
+  async function sendView(no) {
+    if (S.server !== 'open') return;
+    if (!V.sent) { try { V.sent = new Set(JSON.parse(store.get(S.cfg.STORAGE_KEY + '_views') || '[]')); } catch { V.sent = new Set(); } }
+    if (V.sent.has(no)) return;                       // 이 기기에서 이미 센 영상은 다시 보내지 않는다
+    V.sent.add(no);
+    try {
+      const r = await fetch(S.api + '/api/view', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ no, device: deviceId() }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) { V.sent.delete(no); return; }
+      (V.counts || (V.counts = {}))[no] = j.count;
+      store.set(S.cfg.STORAGE_KEY + '_views', JSON.stringify([...V.sent]));
+      syncViews();
+    } catch { V.sent.delete(no); }
   }
 
   // ---------- 본인 정보 (학생: 학번+이름 / 교수: 사번+비밀번호+이름) ----------
@@ -718,7 +764,7 @@ footer b { color: var(--ink); }
     else if (S.server === 'closed') notice('투표가 마감되었습니다. 참여해 주셔서 감사합니다.', 'Voting has closed. Thank you for taking part.');
     else notice('');
     update();
-    if (S.server !== 'down') { loadLikes(); loadComments(); }
+    if (S.server !== 'down') { loadLikes(); loadComments(); loadViews(); }
   }
   function rules() {
     $('#rule-ko').textContent = S.min === S.max ? `(${S.max}개)` : `(최대 ${S.max}개)`;

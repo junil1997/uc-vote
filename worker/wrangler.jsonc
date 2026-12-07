@@ -24,6 +24,8 @@
     "LIKE_MAX_PER_DEVICE": "0",
     "LIKE_MAX_PER_IP_UA": "20",
     "LIKE_MAX_PER_IP": "100",
+    // 조회수: 같은 기기는 성과물마다 1번만 센다(고정). 같은 접속 주소가 한 성과물에 올릴 수 있는 조회수 상한 (0 = 제한 없음)
+    "VIEW_MAX_PER_IP": "500",
     // 영상 파일(docs/media)은 Worker 에 올리지 않고 이 주소(GitHub Pages)로 넘겨 준다
     "MEDIA_BASE": "https://junil1997.github.io/uc-vote",
     // 댓글 상한: 글자 수 / 한 사람이 한 성과물에 쓸 수 있는 수 / 한 사람 전체 / 같은 접속 주소가 10분에 쓸 수 있는 수

@@ -4,6 +4,7 @@
 종합영상 1편을 보고, 번호가 붙은 성과물 목록에서 최대 3개를 골라 투표합니다.
 학생은 학번·이름, 교수는 사번·교수 비밀번호·이름을 넣습니다.
 성과물마다 하트(좋아요, 학번 없이)를 누르고 댓글(이름 표시)도 남길 수 있습니다. 좋아요·댓글은 투표와 따로 집계합니다.
+칸마다 있는 영상을 재생하면 조회수가 올라가고, 칸 옆에 '조회 n' 으로 보입니다.
 
 - 설문(투표) 화면: https://junil1997.github.io/uc-vote/
 - 관리자 집계 화면: `admin.html#key=<관리자 키>` (키는 저장소에 없음)
@@ -46,6 +47,13 @@
   학교 와이파이는 모두가 같은 IP 로 보이고, 같은 기종·브라우저면 브라우저 정보도 같다. 그래서 `LIKE_MAX_PER_IP_UA` 를 1 로 하면
   와이파이를 쓰는 같은 기종 학생 중 한 명만 좋아요를 누를 수 있다. 값을 바꾼 뒤에는 `node tools/deploy_backend.mjs` 로 다시 올린다.
 - IP·브라우저 정보·기기 ID 는 서버 비밀 값으로 해시한 값만 저장한다(원문은 저장하지 않음).
+
+## 조회수 규칙
+
+- 성과물 칸의 영상(또는 맨 위 종합영상)을 재생하면 조회수 1. **같은 기기는 성과물마다 1번만** 센다(여러 번 봐도 1). 학번·이름 없이 세고, 투표 기간에만 센다.
+- 종합영상은 0번으로 따로 세고(화면에서는 영상 아래 '조회수 n회'), 성과물 조회수 합계에는 넣지 않는다.
+- 기기 ID 를 바꿔 가며 부풀리는 것을 줄이려고 `VIEW_MAX_PER_IP`(기본 500, 0 = 제한 없음)로 같은 접속 주소가 한 성과물에 올릴 수 있는 수를 묶는다.
+- 관리자 화면: 총 조회수, 성과물별 '조회' 열, '조회 순' 정렬. 집계 CSV 에 '조회수' 열.
 
 ## 댓글 규칙
 
@@ -98,7 +106,7 @@ Cloudflare 로그인 창이 뜨면 로그인·허용만 하면 됩니다. 데이
 ```
 cd worker
 npx wrangler dev          # http://localhost:8787  (화면 + 서버, 로컬 DB)
-node ../tools/test_api.mjs   # 서버 동작 점검 91항목: 투표 · 좋아요 · 교수 투표 · 댓글 (로컬 전용, 시험 좋아요·댓글은 끝나면 지워짐)
+node ../tools/test_api.mjs   # 서버 동작 점검: 투표 · 좋아요 · 교수 투표 · 댓글 · 조회수 (로컬 전용, 시험 좋아요·댓글은 끝나면 지워짐)
 ```
 로컬 관리자 화면: `http://localhost:8787/admin.html#key=<worker/.dev.vars 의 ADMIN_KEY>`
 로컬 서버는 `worker/.dev.vars` 의 시험용 값(관리자 키·교수 비밀번호)을 쓴다. 운영 값과 다르게 둔다.
@@ -106,7 +114,7 @@ node ../tools/test_api.mjs   # 서버 동작 점검 91항목: 투표 · 좋아�
 ### 끝난 뒤 (시상 후 개인정보 삭제)
 ```
 cd worker
-npx wrangler d1 execute uc-vote --remote --command "DELETE FROM ballots; DELETE FROM likes; DELETE FROM like_counts; DELETE FROM comments; DELETE FROM prof_tries"   # 투표·좋아요·댓글 기록 삭제
+npx wrangler d1 execute uc-vote --remote --command "DELETE FROM ballots; DELETE FROM likes; DELETE FROM like_counts; DELETE FROM comments; DELETE FROM prof_tries; DELETE FROM views; DELETE FROM view_counts"   # 투표·좋아요·댓글·조회 기록 삭제
 npx wrangler delete                                                         # 서버 내리기(선택)
 ```
 지우기 전에 관리자 화면에서 집계 CSV · 투표 원장 CSV · 댓글 CSV 를 내려받아 두세요.
