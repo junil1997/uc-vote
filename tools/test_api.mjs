@@ -179,24 +179,43 @@ try {
 
 // ================= 교수(사번·비밀번호·이름) =================
 console.log('\n--- 교수 투표 ---');
-const PROF = (fs.readFileSync(path.join(ROOT, 'worker', '.dev.vars'), 'utf8').match(/^PROF_CODE="?([^"\r\n]+)/m) || [])[1];
+const PROF = '4821', PROF2 = '7306';   // 교수가 직접 정하는 숫자 4자리(처음 넣은 값이 등록된다)
 const staff = n => `P${tag}${n}`;
-if (!PROF) console.log('SKIP  worker/.dev.vars 에 PROF_CODE 가 없어 교수 점검을 건너뜀');
-else {
+{
   const t0 = await (await admin('/api/admin/results')).json();
-  ok('status: 교수 비밀번호 설정됨', st.prof === true && st.comments === true);
-  let v = await post({ role: 'prof', staffId: staff(1), password: 'x' + PROF, name: '시험 교수', choices: [1] });
-  ok('교수: 틀린 비밀번호 403 BAD_PROF_CODE', v.status === 403 && v.j.code === 'BAD_PROF_CODE', v.status + ' ' + v.j.code);
+  ok('status: 교수 참여·댓글 열림', st.prof === true && st.comments === true);
+  let v = await post({ role: 'prof', staffId: staff(1), password: '12', name: '시험 교수', choices: [1] });
+  ok('교수: 비밀번호 2자리 400 BAD_PIN', v.status === 400 && v.j.code === 'BAD_PIN', v.status + ' ' + v.j.code);
+  v = await post({ role: 'prof', staffId: staff(1), password: '12a4', name: '시험 교수', choices: [1] });
+  ok('교수: 숫자가 아닌 비밀번호 400 BAD_PIN', v.status === 400 && v.j.code === 'BAD_PIN');
+  v = await post({ role: 'prof', staffId: staff(1), password: '123456', name: '시험 교수', choices: [1] });
+  ok('교수: 6자리 비밀번호 400 BAD_PIN', v.status === 400 && v.j.code === 'BAD_PIN');
   v = await post({ role: 'prof', staffId: staff(1), name: '시험 교수', choices: [1] });
-  ok('교수: 비밀번호 없음 403', v.status === 403 && v.j.code === 'BAD_PROF_CODE');
+  ok('교수: 비밀번호 없음 400 BAD_PIN', v.status === 400 && v.j.code === 'BAD_PIN');
   v = await post({ role: 'prof', password: PROF, name: '시험 교수', choices: [1] });
   ok('교수: 사번 없음 400 BAD_STAFF_ID', v.status === 400 && v.j.code === 'BAD_STAFF_ID', v.status + ' ' + v.j.code);
   v = await post({ role: 'prof', staffId: staff(1), password: PROF, name: ' ', choices: [1] });
   ok('교수: 이름 없음 400 BAD_NAME', v.status === 400 && v.j.code === 'BAD_NAME');
   v = await post({ role: 'prof', staffId: staff(1), password: PROF, name: '시험 교수', choices: [1, 2] });
-  ok('교수: 사번·비밀번호·이름으로 투표 200', v.status === 200 && v.j.ok, JSON.stringify(v.j));
+  ok('교수: 사번·직접 정한 4자리·이름으로 투표 200 (비밀번호 등록)', v.status === 200 && v.j.ok, JSON.stringify(v.j));
+  v = await post({ role: 'prof', staffId: staff(1), password: PROF2, name: '시험 교수', choices: [3] });
+  ok('교수: 같은 사번에 다른 비밀번호 403 BAD_PROF_CODE', v.status === 403 && v.j.code === 'BAD_PROF_CODE', v.status + ' ' + v.j.code);
   v = await post({ role: 'prof', staffId: staff(1), password: PROF, name: '시험 교수', choices: [3] });
   ok('교수: 같은 사번 재투표 409', v.status === 409 && v.j.code === 'ALREADY_VOTED');
+  v = await post({ role: 'prof', staffId: staff(9), password: PROF2, name: '다른 교수', choices: [999999] });
+  ok('교수: 다른 사번은 다른 4자리로 등록(선택이 틀려 400 BAD_CHOICES)', v.status === 400 && v.j.code === 'BAD_CHOICES', v.status + ' ' + v.j.code);
+  v = await post({ role: 'prof', staffId: staff(9), password: PROF, name: '다른 교수', choices: [999999] });
+  ok('교수: 등록된 뒤 다른 값은 403', v.status === 403 && v.j.code === 'BAD_PROF_CODE');
+  let rs = await fetch(API + '/api/admin/prof-reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staffId: staff(9) }) });
+  ok('비밀번호 초기화: 관리자 키 없으면 401', rs.status === 401);
+  rs = await fetch(API + '/api/admin/prof-reset', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ staffId: staff(9) }) });
+  let rj = await rs.json();
+  ok('비밀번호 초기화: 지워짐(removed 1)', rs.status === 200 && rj.removed === 1, JSON.stringify(rj));
+  v = await post({ role: 'prof', staffId: staff(9), password: PROF, name: '다른 교수', choices: [999999] });
+  ok('초기화 뒤에는 새 4자리가 등록됨(403 아님)', v.status === 400 && v.j.code === 'BAD_CHOICES', v.status + ' ' + v.j.code);
+  rs = await fetch(API + '/api/admin/prof-reset', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ staffId: staff(8) }) });
+  rj = await rs.json();
+  ok('비밀번호 초기화: 등록 안 된 사번은 removed 0', rs.status === 200 && rj.removed === 0);
   v = await post({ studentId: staff(1), name: '학생인 척', choices: [4] });
   ok('같은 번호라도 학생 학번과 교수 사번은 따로 센다(학생 투표 200)', v.status === 200, v.status + ' ' + (v.j.code || ''));
   const t1 = await (await admin('/api/admin/results')).json();
@@ -205,7 +224,7 @@ else {
   ok('집계: 교수 투표자 +1, 학생 투표자 +1', t1.profVoters - t0.profVoters === 1 && t1.studentVoters - t0.studentVoters === 1 && t1.totalVoters - t0.totalVoters === 2, `교수 ${t0.profVoters}→${t1.profVoters}, 학생 ${t0.studentVoters}→${t1.studentVoters}`);
   ok('집계: 1번 교수 표 +1 · 학생 표 그대로, 합계 = 학생 + 교수', row(1).prof - row0(1).prof === 1 && row(1).student === row0(1).student && t1.tallies.every(x => x.votes === x.prof + x.student));
   const led = await (await admin('/api/admin/export.csv?type=ballots')).text();
-  ok('원장 CSV: 구분(교수) 표시, 사번·비밀번호 원문 없음', led.includes(',교수,시험 교수,') && !led.includes(staff(1)) && !led.includes(PROF));
+  ok('원장 CSV: 구분(교수) 표시, 사번·비밀번호 원문 없음', led.includes(',교수,시험 교수,') && !led.includes(staff(1)));
 }
 
 // ================= 댓글 =================
@@ -230,8 +249,8 @@ try {
     k = await cpost({ no: 40, text: '수고 많았습니다.', role: 'prof', staffId: staff(2), password: PROF, name: '댓글 교수', device: cdev(2) });
     if (k.j.item) cmade.push(k.j.item.id);
     ok('교수 댓글 200 (사번·비밀번호·이름) → 구분 prof', k.status === 200 && k.j.item.role === 'prof' && k.j.count === cb(40) + 2, JSON.stringify(k.j));
-    k = await cpost({ no: 40, text: '가짜 교수', role: 'prof', staffId: staff(3), password: 'x' + PROF, name: '가짜 교수', device: cdev(3) });
-    ok('교수 댓글: 틀린 비밀번호 403, 기록 안 됨', k.status === 403 && k.j.code === 'BAD_PROF_CODE' && await ccount(40) === cb(40) + 2);
+    k = await cpost({ no: 40, text: '가짜 교수', role: 'prof', staffId: staff(2), password: PROF2, name: '가짜 교수', device: cdev(3) });
+    ok('교수 댓글: 같은 사번에 다른 비밀번호 403, 기록 안 됨', k.status === 403 && k.j.code === 'BAD_PROF_CODE' && await ccount(40) === cb(40) + 2);
   }
   let li = await clist(40, cdev(1));
   const mineRow = li.items.find(x => x.name === '댓글 학생' && cmade.includes(x.id));

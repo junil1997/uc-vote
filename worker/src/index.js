@@ -2,7 +2,7 @@
 //
 //   GET  /api/status                 투표 가능 여부·규칙
 //   POST /api/vote                   학생 { studentId, name, choices:[번호…], device }
-//                                    교수 { role:'prof', staffId, password, name, choices, device }
+//                                    교수 { role:'prof', staffId, password(직접 정한 숫자 4자리), name, choices, device }
 //   GET  /api/comments               성과물별 댓글 수          (?no=<번호>&device=<기기ID> 는 그 성과물의 댓글 목록)
 //   POST /api/comment                { no, text, device } + 학생 { studentId, name } 또는 교수 { role:'prof', staffId, password, name }
 //   POST /api/comment/delete         { id, device }   자기 기기에서 쓴 댓글 지우기
@@ -14,8 +14,9 @@
 //   GET  /api/admin/export.csv       성과물별 득표·좋아요 CSV   (?sort=likes 좋아요 순, ?type=ballots 투표 원장, ?type=comments 댓글)
 //   GET  /api/admin/comments         댓글 전체(숨긴 것 포함)
 //   POST /api/admin/comment          { id, hidden:true|false }  또는 { id, delete:true }
+//   POST /api/admin/prof-reset       { staffId }   교수가 잊은 비밀번호 지우기(다음에 넣는 4자리가 새 비밀번호)
 //
-// 비밀 값(저장소에 넣지 않음):  ADMIN_KEY, ID_PEPPER, PROF_CODE(교수 비밀번호)  →  `wrangler secret` / 로컬은 .dev.vars
+// 비밀 값(저장소에 넣지 않음):  ADMIN_KEY, ID_PEPPER  →  `wrangler secret` / 로컬은 .dev.vars
 // 학번·사번은 HMAC-SHA256(ID_PEPPER, 값) 해시로만 저장한다.
 
 import bundledEntries from '../../docs/entries.json';
@@ -117,6 +118,8 @@ async function db(env) {
       // 교수 비밀번호를 틀린 기록(무작위 대입 막기)
       env.DB.prepare('CREATE TABLE IF NOT EXISTS prof_tries (ip_hash TEXT NOT NULL, created_at TEXT NOT NULL)'),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS prof_tries_ip ON prof_tries (ip_hash, created_at)'),
+      // 교수가 직접 정한 비밀번호(사번 해시 → 비밀번호 해시)
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS prof_pins (id_hash TEXT PRIMARY KEY, pin_hash TEXT NOT NULL, created_at TEXT NOT NULL)'),
     ]);
     // 예전에 만든 ballots 표에는 role 이 없다 → 한 번 덧붙인다(이미 있으면 오류가 나고, 그대로 지나간다)
     try { await env.DB.prepare("ALTER TABLE ballots ADD COLUMN role TEXT NOT NULL DEFAULT 'student'").run(); } catch { /* 이미 있음 */ }
@@ -155,8 +158,9 @@ const normId = s => String(s ?? '').normalize('NFKC').replace(/[\s\-_.]/g, '').t
 const normName = s => String(s ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
 
 // ---------- 참여자 확인 ----------
-// 학생: 학번 + 이름.   교수: 사번 + 교수 비밀번호(PROF_CODE, 교수님들께만 알려 드리는 공용 값) + 이름.
-// 교수 비밀번호를 같은 접속 주소(IP)에서 1시간에 PROF_MAX_FAILS 번 넘게 틀리면 잠시 막는다.
+// 학생: 학번 + 이름.   교수: 사번 + 본인이 정한 비밀번호(숫자 4자리) + 이름.
+// 교수 비밀번호는 미리 나눠 주지 않는다. 그 사번으로 처음 넣은 4자리가 등록되고(해시만 저장), 다음부터는 같은 값이어야 한다.
+// 같은 접속 주소(IP)에서 1시간에 PROF_MAX_FAILS 번 넘게 틀리면 잠시 막는다.
 async function identify(req, env, body) {
   const role = body.role === 'prof' ? 'prof' : 'student';
   const name = normName(body.name);
@@ -169,19 +173,35 @@ async function identify(req, env, body) {
   const id = normId(body.staffId);
   if (!/^[0-9A-Z]{3,12}$/.test(id) || !/[0-9]/.test(id)) return { err: [400, 'BAD_STAFF_ID'] };
   if (name.length < 2 || name.length > 60) return { err: [400, 'BAD_NAME'] };
-  if (!env.PROF_CODE || env.PROF_CODE.length < 4) return { err: [503, 'PROF_NOT_CONFIGURED'] };
+  const pin = String(body.password ?? '').normalize('NFKC').trim();
+  if (!/^[0-9]{4}$/.test(pin)) return { err: [400, 'BAD_PIN'] };
   const d = await db(env);
   const ih = await hmacHex(env.ID_PEPPER, 'i:' + ipKey(req));
   const maxFails = Math.max(1, int(env.PROF_MAX_FAILS, 60));
   const since = new Date(Date.now() - 3600_000).toISOString();
   const fails = Number((await d.prepare('SELECT COUNT(*) AS n FROM prof_tries WHERE ip_hash = ?1 AND created_at > ?2').bind(ih, since).first())?.n || 0);
   if (fails >= maxFails) return { err: [429, 'TOO_MANY_TRIES'] };
-  const code = String(body.password ?? '').normalize('NFKC').trim();
-  if (!code || !(await safeEqual(code, env.PROF_CODE))) {
-    await d.prepare('INSERT INTO prof_tries (ip_hash, created_at) VALUES (?1, ?2)').bind(ih, new Date().toISOString()).run();
+  const [idHash, pinHash] = await Promise.all([hmacHex(env.ID_PEPPER, 'p:' + id), hmacHex(env.ID_PEPPER, 'pin:' + id + ':' + pin)]);
+  const now = new Date().toISOString();
+  // 처음 들어온 사번이면 이 비밀번호가 등록된다(동시에 두 번 와도 먼저 들어간 것만 남는다). 그다음부터는 같은 값이어야 한다.
+  const ins = await d.prepare('INSERT INTO prof_pins (id_hash, pin_hash, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(id_hash) DO NOTHING').bind(idHash, pinHash, now).run();
+  const saved = (await d.prepare('SELECT pin_hash FROM prof_pins WHERE id_hash = ?1').bind(idHash).first())?.pin_hash;
+  if (!saved || !(await safeEqual(pinHash, String(saved)))) {
+    await d.prepare('INSERT INTO prof_tries (ip_hash, created_at) VALUES (?1, ?2)').bind(ih, now).run();
     return { err: [403, 'BAD_PROF_CODE'] };
   }
-  return { role, name, idHash: await hmacHex(env.ID_PEPPER, 'p:' + id) };
+  return { role, name, idHash, registered: !!(ins.meta && ins.meta.changes === 1) };
+}
+
+// 관리자: 교수가 비밀번호를 잊었을 때 그 사번의 비밀번호를 지운다 → 다음에 넣는 4자리가 새 비밀번호가 된다(투표·댓글 기록은 그대로)
+async function adminProfReset(req, env) {
+  let body;
+  try { body = JSON.parse(await req.text()); } catch { return json(req, env, 400, { ok: false, code: 'BAD_REQUEST' }); }
+  const id = normId(body.staffId);
+  if (!/^[0-9A-Z]{3,12}$/.test(id) || !/[0-9]/.test(id)) return json(req, env, 400, { ok: false, code: 'BAD_STAFF_ID' });
+  const d = await db(env);
+  const res = await d.prepare('DELETE FROM prof_pins WHERE id_hash = ?1').bind(await hmacHex(env.ID_PEPPER, 'p:' + id)).run();
+  return json(req, env, 200, { ok: true, removed: Number(res.meta?.changes || 0) });
 }
 
 async function vote(req, env) {
@@ -329,7 +349,7 @@ async function commentsGet(req, env, url) {
     const c = await d.prepare('SELECT entry_no AS no, COUNT(*) AS n FROM comments WHERE hidden = 0 GROUP BY entry_no').all();
     const counts = {};
     for (const x of c.results) counts[x.no] = Number(x.n);
-    return json(req, env, 200, { ok: true, state: rules(env).state, counts, maxLen: lim.len, prof: !!env.PROF_CODE });
+    return json(req, env, 200, { ok: true, state: rules(env).state, counts, maxLen: lim.len, prof: true });
   }
   const no = Number(q);
   if (!Number.isInteger(no) || !(await validNumbers(env)).has(no)) return json(req, env, 400, { ok: false, code: 'BAD_ENTRY' });
@@ -581,7 +601,7 @@ export default {
     try {
       if (p === '/api/status' && req.method === 'GET') {
         const r = rules(env);
-        return json(req, env, 200, { ok: true, state: r.state, minVotes: r.min, maxVotes: r.max, openAt: r.openAt, closeAt: r.closeAt, configured: !!(env.ID_PEPPER && env.DB), prof: !!env.PROF_CODE, comments: true, views: true });
+        return json(req, env, 200, { ok: true, state: r.state, minVotes: r.min, maxVotes: r.max, openAt: r.openAt, closeAt: r.closeAt, configured: !!(env.ID_PEPPER && env.DB), prof: true, comments: true, views: true });
       }
       if (p === '/api/vote' && req.method === 'POST') return await vote(req, env);
       if (p === '/api/likes' && req.method === 'GET') return await likesGet(req, env, url);
@@ -597,6 +617,7 @@ export default {
         if (p === '/api/admin/export.csv' && req.method === 'GET') return await exportCsv(req, env, url);
         if (p === '/api/admin/comments' && req.method === 'GET') return await adminComments(req, env);
         if (p === '/api/admin/comment' && req.method === 'POST') return await adminComment(req, env);
+        if (p === '/api/admin/prof-reset' && req.method === 'POST') return await adminProfReset(req, env);
       }
       return json(req, env, 404, { ok: false, code: 'NOT_FOUND' });
     } catch (e) {

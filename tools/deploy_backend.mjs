@@ -2,11 +2,10 @@
 //   cd D:\hf_work\uc_vote
 //   node tools/deploy_backend.mjs
 // 하는 일: ① Cloudflare 로그인 확인(안 되어 있으면 브라우저 로그인 창을 띄움) ② D1 데이터베이스 uc-vote 준비
-//          ③ Worker 배포 ④ 비밀 값(관리자 키·학번 해시용 값·교수 비밀번호) 등록 ⑤ docs/config.json 의 API_BASE 기록 후 GitHub 에 올림
+//          ③ Worker 배포 ④ 비밀 값(관리자 키·학번 해시용 값) 등록 ⑤ docs/config.json 의 API_BASE 기록 후 GitHub 에 올림
 //          ⑥ 실제 주소로 상태·관리자 접근 확인 ⑦ ADMIN_접속정보.txt 갱신
 // 여러 번 실행해도 된다(이미 있는 것은 다시 만들지 않는다).
 import { spawnSync } from 'child_process';
-import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -35,8 +34,8 @@ if (!fs.existsSync(WRANGLER)) {
 }
 if (!fs.existsSync(SECRETS)) die('secrets.local.json 이 없습니다. (ADMIN_KEY, ID_PEPPER 를 담은 파일)');
 const secrets = JSON.parse(fs.readFileSync(SECRETS, 'utf8'));
-if (!secrets.PROF_CODE) {   // 교수 비밀번호(공용 6자리). 바꾸려면 secrets.local.json 의 PROF_CODE 를 고치고 다시 실행한다
-  secrets.PROF_CODE = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+if ('PROF_CODE' in secrets) {   // 예전 공용 교수 비밀번호는 쓰지 않는다(교수가 각자 4자리를 정한다) → 파일에서 뺀다
+  delete secrets.PROF_CODE;
   fs.writeFileSync(SECRETS, JSON.stringify(secrets, null, 2) + String.fromCharCode(10));
 }
 
@@ -83,9 +82,10 @@ const url = (dep.out.match(/https:\/\/[\w.-]+\.workers\.dev/) || [])[0];
 if (!url) die('배포 주소(workers.dev)를 찾지 못했습니다. 위 출력에서 주소를 확인해 docs/config.json 의 API_BASE 에 직접 적어 주세요.');
 
 // ④ 비밀 값
-say('비밀 값 등록 (ADMIN_KEY, ID_PEPPER, PROF_CODE)');
+say('비밀 값 등록 (ADMIN_KEY, ID_PEPPER)');
 const sec = wr(['secret', 'bulk', SECRETS]);
 if (sec.code !== 0) die('비밀 값 등록 실패\n' + sec.out);
+wr(['secret', 'delete', 'PROF_CODE']);   // 예전 공용 교수 비밀번호가 남아 있으면 지운다(없으면 오류가 나고, 그대로 지나간다)
 console.log('등록 완료');
 
 // ⑤ 화면 쪽 설정 + GitHub
@@ -123,7 +123,8 @@ fs.writeFileSync(INFO, [
   '관리자 집계 화면     : ' + pages + 'admin.html#key=' + secrets.ADMIN_KEY,
   '  (같은 화면, 서버쪽) : ' + url + '/admin.html#key=' + secrets.ADMIN_KEY,
   '관리자 키            : ' + secrets.ADMIN_KEY,
-  '교수 비밀번호        : ' + secrets.PROF_CODE + '   (교수님들께만 알려 드리는 공용 값. 사번·이름과 함께 입력)',
+  '교수 비밀번호        : 따로 없음 — 교수님이 사번·이름과 함께 처음 넣는 숫자 4자리가 본인 비밀번호가 됩니다.',
+  '                       잊으셨다면 관리자 집계 화면 맨 아래 [교수 비밀번호 초기화]에 사번을 넣으면 됩니다.',
   '투표 서버(API)       : ' + url,
   '저장소               : https://github.com/junil1997/uc-vote',
   '',

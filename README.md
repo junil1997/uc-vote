@@ -2,7 +2,7 @@
 
 울산과학대학교 국제학부 성과공유회용 모바일 투표 화면입니다.
 종합영상 1편을 보고, 번호가 붙은 성과물 목록에서 최대 3개를 골라 투표합니다.
-학생은 학번·이름, 교수는 사번·교수 비밀번호·이름을 넣습니다.
+학생은 학번·이름, 교수는 사번·직접 정한 비밀번호(숫자 4자리)·이름을 넣습니다.
 성과물마다 하트(좋아요, 학번 없이)를 누르고 댓글(이름 표시)도 남길 수 있습니다. 좋아요·댓글은 투표와 따로 집계합니다.
 칸마다 있는 영상을 재생하면 조회수가 올라가고, 칸 옆에 '조회 n' 으로 보입니다.
 
@@ -26,9 +26,10 @@
 - 1인 최대 3표(서로 다른 성과물, 1개 이상). `worker/wrangler.jsonc` 의 `MIN_VOTES`/`MAX_VOTES` 로 바꿀 수 있음
 - 투표 기간: 2026-12-07 00:00 ~ 2026-12-11 23:59 (한국 시간). `OPEN_AT`/`CLOSE_AT`
 - 이중 투표 방지: 서버가 학번 기준으로 1회만 받음(같은 학번이면 거절). 브라우저에도 투표 완료 표시를 남김
-- 교수 투표: 화면에서 '교수'를 고르고 사번·교수 비밀번호·이름을 넣는다. 사번 기준으로 1회만 받고, 교수 표는 학생 표와 따로 센다(집계 화면·CSV 의 '교수 표').
-  교수 비밀번호는 교수님들께만 알리는 공용 6자리 값(`ADMIN_접속정보.txt` 에 적힘). 같은 접속 주소에서 1시간에 `PROF_MAX_FAILS`(60)번 넘게 틀리면 잠시 막는다.
-  바꾸려면 `secrets.local.json` 의 `PROF_CODE` 를 고치고 `node tools/deploy_backend.mjs` 를 다시 실행한다.
+- 교수 투표: 화면에서 '교수'를 고르고 사번·비밀번호(숫자 4자리)·이름을 넣는다. 사번 기준으로 1회만 받고, 교수 표는 학생 표와 따로 센다(집계 화면·CSV 의 '교수 표').
+  교수 비밀번호는 미리 나눠 주지 않는다. 그 사번으로 **처음 넣은 4자리가 등록**되고(해시만 저장), 다음부터는 같은 값이어야 한다. 같은 접속 주소에서 1시간에 `PROF_MAX_FAILS`(60)번 넘게 틀리면 잠시 막는다.
+  잊었을 때는 관리자 집계 화면 맨 아래 '교수 비밀번호 초기화'에 사번을 넣는다(투표·댓글 기록은 그대로, 다음에 넣는 4자리가 새 비밀번호).
+  사번 명단과 대조하지는 않으므로, 교수 표는 투표 원장 CSV 의 이름으로 확인한다.
 - 개인정보: 학번·사번은 서버 비밀 값으로 HMAC-SHA256 해시해 저장(원래 값은 어디에도 남지 않음). 이름·선택 번호·시각만 저장. 시상 후 삭제(아래 "끝난 뒤")
 
 ## 좋아요 규칙
@@ -58,7 +59,7 @@
 ## 댓글 규칙
 
 - 성과물 칸의 '댓글' 단추를 누르면 그 성과물의 댓글 목록과 입력 칸이 열린다. 투표 기간에만 쓸 수 있다.
-- 쓰려면 투표와 같은 본인 정보가 필요하다: 학생은 학번·이름, 교수는 사번·교수 비밀번호·이름. **이름은 댓글에 그대로 보이고**, 교수 댓글에는 '교수' 표시가 붙는다. 학번·사번은 보이지 않는다.
+- 쓰려면 투표와 같은 본인 정보가 필요하다: 학생은 학번·이름, 교수는 사번·직접 정한 비밀번호 4자리·이름. **이름은 댓글에 그대로 보이고**, 교수 댓글에는 '교수' 표시가 붙는다. 학번·사번은 보이지 않는다.
 - 내가 쓴 댓글은 쓴 기기에서 지울 수 있다. 관리자 화면에서는 모든 댓글을 숨기거나 지울 수 있다(숨긴 댓글은 수에서 빠짐).
 - 상한은 `worker/wrangler.jsonc` 에서 조절한다:
 
@@ -99,7 +100,7 @@ node tools/deploy_backend.mjs
 ```
 Cloudflare 로그인 창이 뜨면 로그인·허용만 하면 됩니다. 데이터베이스 생성, 배포, 비밀 값 등록,
 `docs/config.json` 의 `API_BASE` 기록과 GitHub 반영, 동작 확인까지 자동으로 합니다.
-관리자 키와 주소, 교수 비밀번호는 `ADMIN_접속정보.txt`(저장소에 올라가지 않음)에 적힙니다.
+관리자 키와 주소는 `ADMIN_접속정보.txt`(저장소에 올라가지 않음)에 적힙니다.
 영상 파일(`docs/media`)은 Worker 에 올리지 않습니다(파일당 25MiB 제한, `docs/.assetsignore`). workers.dev 주소로 영상을 요청하면 GitHub Pages 주소로 넘겨 줍니다(`MEDIA_BASE`).
 
 ### 내 컴퓨터에서 돌려 보기
@@ -109,17 +110,17 @@ npx wrangler dev          # http://localhost:8787  (화면 + 서버, 로컬 DB)
 node ../tools/test_api.mjs   # 서버 동작 점검: 투표 · 좋아요 · 교수 투표 · 댓글 · 조회수 (로컬 전용, 시험 좋아요·댓글은 끝나면 지워짐)
 ```
 로컬 관리자 화면: `http://localhost:8787/admin.html#key=<worker/.dev.vars 의 ADMIN_KEY>`
-로컬 서버는 `worker/.dev.vars` 의 시험용 값(관리자 키·교수 비밀번호)을 쓴다. 운영 값과 다르게 둔다.
+로컬 서버는 `worker/.dev.vars` 의 시험용 값(관리자 키)을 쓴다. 운영 값과 다르게 둔다.
 
 ### 끝난 뒤 (시상 후 개인정보 삭제)
 ```
 cd worker
-npx wrangler d1 execute uc-vote --remote --command "DELETE FROM ballots; DELETE FROM likes; DELETE FROM like_counts; DELETE FROM comments; DELETE FROM prof_tries; DELETE FROM views; DELETE FROM view_counts"   # 투표·좋아요·댓글·조회 기록 삭제
+npx wrangler d1 execute uc-vote --remote --command "DELETE FROM ballots; DELETE FROM likes; DELETE FROM like_counts; DELETE FROM comments; DELETE FROM prof_tries; DELETE FROM prof_pins; DELETE FROM views; DELETE FROM view_counts"   # 투표·좋아요·댓글·조회 기록 삭제
 npx wrangler delete                                                         # 서버 내리기(선택)
 ```
 지우기 전에 관리자 화면에서 집계 CSV · 투표 원장 CSV · 댓글 CSV 를 내려받아 두세요.
 
 ## 비밀 값
 
-`ADMIN_KEY`(관리자 키), `ID_PEPPER`(학번·사번 해시용), `PROF_CODE`(교수 비밀번호)는 저장소에 넣지 않습니다.
+`ADMIN_KEY`(관리자 키), `ID_PEPPER`(학번·사번 해시용)는 저장소에 넣지 않습니다.
 로컬 파일 `secrets.local.json` 에 있고 `wrangler secret` 으로 서버에만 등록됩니다(`.gitignore` 처리).

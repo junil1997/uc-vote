@@ -258,7 +258,7 @@ footer b { color: var(--ink); }
     <div class="howto">
       <div><i class="w">▶</i><span><b>영상 보기</b>를 누르면 그 성과물 영상만 따로 재생<small>Tap “Watch” on a card to play that work’s own video.</small></span></div>
       <div><i class="h">♥</i><span><b>하트</b>를 누르면 좋아요 — 학번 없이, 성과물마다 한 번 (다시 누르면 취소)<small>Tap the heart to like — no ID needed, once per work (tap again to undo).</small></span></div>
-      <div><i class="m">✎</i><span><b>댓글</b>을 누르면 응원·의견 남기기 — 학생은 학번·이름, 교수는 사번·비밀번호·이름<small>Tap “Comments” to leave a message — students: ID and name; professors: staff ID, password and name.</small></span></div>
+      <div><i class="m">✎</i><span><b>댓글</b>을 누르면 응원·의견 남기기 — 학생은 학번·이름, 교수는 사번·비밀번호(직접 정한 4자리)·이름<small>Tap “Comments” to leave a message — students: ID and name; professors: staff ID, a 4-digit PIN you choose, and name.</small></span></div>
       <div><i class="c">✓</i><span><b>카드</b>를 누르면 투표할 성과물로 선택 — <span id="rule-ko2">최대 3개</span><small id="rule-en2">Tap a card to select it for your vote — up to 3.</small></span></div>
       <div class="fine">좋아요는 중복을 막기 위해 기기 식별값과 접속 정보(IP·브라우저)를 원래 값을 알 수 없는 암호화 값으로만 저장하며, 시상 후 삭제합니다. <span class="en">For likes we store only irreversible hashes of a device ID and connection info (IP, browser) to prevent duplicates; deleted after the awards.</span></div>
     </div>
@@ -452,7 +452,7 @@ footer b { color: var(--ink); }
     } catch { V.sent.delete(no); }
   }
 
-  // ---------- 본인 정보 (학생: 학번+이름 / 교수: 사번+비밀번호+이름) ----------
+  // ---------- 본인 정보 (학생: 학번+이름 / 교수: 사번+직접 정한 비밀번호 4자리+이름) ----------
   function meHtml() {
     return `<div class="me">
       <div class="seg" role="group" aria-label="구분 Role">
@@ -461,8 +461,8 @@ footer b { color: var(--ink); }
       </div>
       <label class="f"><span data-l="id"></span>
         <input data-f="id" autocomplete="off" maxlength="14"></label>
-      <label class="f" data-only="prof">교수 비밀번호<span class="en">Professor password</span>
-        <input data-f="code" type="password" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="교수님들께 안내된 번호"></label>
+      <label class="f" data-only="prof">비밀번호 (숫자 4자리, 직접 정함)<span class="en">4-digit PIN of your choice</span>
+        <input data-f="code" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="처음 넣은 4자리가 내 비밀번호가 됩니다"></label>
       <label class="f">이름<span class="en">Name</span>
         <input data-f="name" autocomplete="name" maxlength="60" placeholder="홍길동 / Hong Gildong"></label>
     </div>`;
@@ -482,7 +482,7 @@ footer b { color: var(--ink); }
     const id = S.me.id.replace(/[\s\-_.]/g, ''), prof = S.me.role === 'prof';
     if (prof) {
       if (!/^[0-9A-Za-z]{3,12}$/.test(id) || !/[0-9]/.test(id)) return ['BAD_STAFF_ID', 'id'];
-      if (S.me.code.trim().length < 4) return ['BAD_PROF_CODE', 'code'];
+      if (!/^[0-9]{4}$/.test(S.me.code.trim())) return ['BAD_PIN', 'code'];
     } else if (!/^[0-9A-Za-z]{5,12}$/.test(id) || !/[0-9]/.test(id)) return ['BAD_ID', 'id'];
     if (S.me.name.trim().length < 2) return ['BAD_NAME', 'name'];
     return null;
@@ -603,7 +603,7 @@ footer b { color: var(--ink); }
     } else {
       const m = MSG[code] || MSG.NETWORK;
       cErr(m[0].replace('{max}', j.max ?? ''), m[1].replace('{max}', j.max ?? ''));
-      if (code === 'BAD_PROF_CODE' || code === 'BAD_STAFF_ID' || code === 'BAD_ID' || code === 'BAD_NAME') S.cm.edit = true;
+      if (code === 'BAD_PROF_CODE' || code === 'BAD_PIN' || code === 'BAD_STAFF_ID' || code === 'BAD_ID' || code === 'BAD_NAME') S.cm.edit = true;
       if (code === 'CLOSED' || code === 'NOT_OPEN') checkServer();
     }
     syncComments(); renderComments();
@@ -776,8 +776,8 @@ footer b { color: var(--ink); }
   const MSG = {
     ALREADY_VOTED: ['이미 투표한 학번(사번)입니다. 한 사람은 한 번만 투표할 수 있습니다.', 'This ID has already voted. Each person can vote only once.'],
     BAD_STAFF_ID: ['사번을 다시 확인해 주세요. (숫자가 들어간 3~12자리)', 'Please check your staff ID (3–12 characters with digits).'],
-    BAD_PROF_CODE: ['교수 비밀번호가 맞지 않습니다. 안내받은 번호를 확인해 주세요.', 'The professor password is not correct.'],
-    PROF_NOT_CONFIGURED: ['교수 참여가 아직 열리지 않았습니다. 잠시 뒤 다시 시도해 주세요.', 'Professor access is not ready yet.'],
+    BAD_PIN: ['비밀번호는 숫자 4자리로 정해 주세요.', 'Please choose a 4-digit PIN (numbers only).'],
+    BAD_PROF_CODE: ['이 사번으로 처음 넣은 비밀번호와 다릅니다. 다시 확인해 주세요.', 'This PIN does not match the one first used with this staff ID.'],
     TOO_MANY_TRIES: ['비밀번호를 여러 번 틀려 잠시 막혔습니다. 1시간 뒤 다시 시도해 주세요.', 'Too many wrong passwords. Please try again in an hour.'],
     BAD_TEXT: ['댓글 내용을 입력해 주세요.', 'Please write your comment.'],
     BAD_ENTRY: ['없는 성과물 번호입니다. 새로고침해 주세요.', 'Unknown entry. Please reload.'],
