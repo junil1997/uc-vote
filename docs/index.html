@@ -226,6 +226,20 @@ dialog .row .btn { margin-top: 14px; }
 footer { margin: 34px 0 22px; text-align: center; font-size: 12.5px; color: var(--muted); }
 footer b { color: var(--ink); }
 @media (min-width: 520px) { h1 { font-size: 32px; } .top img { height: 36px; } }
+/* 넓은 화면(PC): 성과물 목록을 두 열로 — 1 2 / 3 4 / 5 6 … 목록만 화면 가운데에서 넓게 편다.
+   번호순으로 끊김 없이 이어지도록 과목 머리줄은 숨기고, 과목·교수는 카드 안 첫 줄(.grp)에 적는다.
+   영상·댓글 상자는 그 카드가 있는 줄 바로 아래에 한 줄 전체로 열린다(dense 로 옆 칸이 비지 않게). */
+.entry .grp { display: none; }
+@media (min-width: 900px) {
+  .list { width: min(1080px, calc(100vw - 64px)); margin-left: calc((100% - min(1080px, 100vw - 64px)) / 2); margin-top: 12px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; grid-auto-flow: row dense; }
+  .group { display: contents; }
+  .group .ghead { display: none; }
+  .list .eplay, .list .cbox, .list .empty { grid-column: 1 / -1; }
+  .list .entry { margin-top: 0; }
+  .list .eplay, .list .cbox { margin-top: 0; justify-self: center; width: 100%; max-width: 760px; }
+  .entry .grp { display: block; font-size: 11.5px; font-weight: 700; color: var(--teal-d); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 </style>
 </head>
@@ -367,7 +381,7 @@ footer b { color: var(--ink); }
           return `<label class="entry${on ? ' on' : ''}" data-no="${e.no}">
             <input type="checkbox" value="${e.no}"${on ? ' checked' : ''}${S.voted ? ' disabled' : ''} aria-label="${e.no}번 ${esc(e.who)}">
             <span class="left"><span class="no">${e.no}</span>${heartHtml(e.no)}</span>
-            <span class="body"><span class="who">${esc(e.who)}</span>
+            <span class="body"><span class="grp">${esc([e.course, e.prof].filter(Boolean).join(' · '))}</span><span class="who">${esc(e.who)}</span>
               ${e.who_en && e.who_en !== e.who ? `<span class="who-en">${esc(e.who_en)}</span>` : ''}
               ${e.what ? `<span class="what">${esc(e.what)}</span>` : ''}
               ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}<span class="acts">${watchHtml(e.no)}${cbtnHtml(e.no)}${vcntHtml(e.no)}</span></span>
