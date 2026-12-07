@@ -486,6 +486,7 @@ footer b { color: var(--ink); }
     body.addEventListener('scroll', () => {   // 지금 보고 있는 쪽 번호
       const mid = body.scrollTop + body.clientHeight / 2; let k = 1;
       for (let i = 0; i < body.children.length; i++) { if (body.children[i].offsetTop <= mid) k = i + 1; else break; }
+      if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) k = body.children.length;   // 맨 아래까지 내리면 마지막 쪽
       pg.textContent = k;
     }, { passive: true });
     box.querySelector('.fx').addEventListener('click', () => closeFile(false));
