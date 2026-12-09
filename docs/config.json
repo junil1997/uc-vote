@@ -3,12 +3,12 @@
   "VIDEO_URL": "media/showcase.mp4?v=1796617395",
   "VIDEO_POSTER": "media/showcase.jpg?v=1796617395",
   "ENTRY_MEDIA": "media/e/",
-  "ENTRY_MEDIA_V": "1796615793",
+  "ENTRY_MEDIA_V": "1796799354",
   "API_BASE": "https://uc-vote.seasidebrew.workers.dev",
   "MIN_VOTES": 1,
   "MAX_VOTES": 3,
   "STORAGE_KEY": "uc_vote_2026_2",
-  "LIST_V": "2",
+  "LIST_V": "3",
   "ENTRY_FILES": "media/f/",
-  "ENTRY_FILES_V": "1796646599"
+  "ENTRY_FILES_V": "1796799339"
 }

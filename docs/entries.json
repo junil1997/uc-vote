@@ -45,6 +45,17 @@
  },
  {
   "no": 5,
+  "course": "글로벌창업프로젝트 · 디지털마케팅",
+  "who": "SONGIL · OnSell · NEXORA · NepCore · D-NOVA",
+  "who_en": "Five teams, five brands",
+  "prof": "서용한 학과장 · 이학근 교수",
+  "what": "두 과목이 함께 만든 여행 어메니티 브랜드 5개",
+  "course_en": "Global Startup Project · Digital Marketing",
+  "what_en": "Five travel amenity brands built across two courses",
+  "prof_en": "Department Head Seo Yonghan · Prof. Lee Hakgeun"
+ },
+ {
+  "no": 6,
   "course": "관광문화스토리텔링",
   "who": "김민재",
   "who_en": "Kim Minjae",
@@ -55,7 +66,7 @@
   "prof_en": "Prof. Kim Jeongsu"
  },
  {
-  "no": 6,
+  "no": 7,
   "course": "관광문화스토리텔링",
   "who": "전도현",
   "who_en": "Jeon Dohyeon",
@@ -66,7 +77,7 @@
   "prof_en": "Prof. Kim Jeongsu"
  },
  {
-  "no": 7,
+  "no": 8,
   "course": "AI스마트워크실무",
   "who": "김선우",
   "who_en": "Kim Seonwoo",
@@ -77,7 +88,7 @@
   "prof_en": "Prof. Song Minjin"
  },
  {
-  "no": 8,
+  "no": 9,
   "course": "AI스마트워크실무",
   "who": "김정현",
   "who_en": "Kim Junghyun",
@@ -88,7 +99,7 @@
   "prof_en": "Prof. Song Minjin"
  },
  {
-  "no": 9,
+  "no": 10,
   "course": "AI창업실무",
   "who": "웬탄빈",
   "who_en": "Nguyen Thanh Binh",
@@ -99,7 +110,7 @@
   "prof_en": "Prof. Song Minjin"
  },
  {
-  "no": 10,
+  "no": 11,
   "course": "AI창업실무",
   "who": "이서진",
   "who_en": "Lee Seojin",
@@ -110,7 +121,7 @@
   "prof_en": "Prof. Song Minjin"
  },
  {
-  "no": 11,
+  "no": 12,
   "course": "글로벌비즈니스프로젝트",
   "who": "Team 6 · 비칼파, 프라즈왈, 아누라그",
   "who_en": "Team 6 · Bikalpa, Prajwal, Anurag",
@@ -121,7 +132,7 @@
   "prof_en": "Prof. Song Minjin"
  },
  {
-  "no": 12,
+  "no": 13,
   "course": "관광상품기획실무 (영어)",
   "who": "Team 1 · 프러미사, 시탈, 비남, 니사",
   "who_en": "Team 1 · Pramisa, Sital, Binam, Nisa",
@@ -132,7 +143,7 @@
   "prof_en": "Prof. Song Minjin"
  },
  {
-  "no": 13,
+  "no": 14,
   "course": "관광상품기획실무 (영어 A·B분반)",
   "who": "팀 카오스",
   "who_en": "Team Chaos",
@@ -143,7 +154,7 @@
   "prof_en": "Prof. Bae Hyunwoo"
  },
  {
-  "no": 14,
+  "no": 15,
   "course": "관광상품기획실무 (영어 A·B분반)",
   "who": "울산 바이브 트립",
   "who_en": "Ulsan Vibe Trip",
@@ -154,7 +165,7 @@
   "prof_en": "Prof. Bae Hyunwoo"
  },
  {
-  "no": 15,
+  "no": 16,
   "course": "관광상품기획실무 A",
   "who": "울산온",
   "who_en": "ULSAN ON",
@@ -165,7 +176,7 @@
   "prof_en": "Prof. Bae Hyunwoo"
  },
  {
-  "no": 16,
+  "no": 17,
   "course": "관광상품기획실무 A",
   "who": "바람과 대숲의 여정",
   "who_en": "Wind & Bamboo Grove Journey",
@@ -176,7 +187,7 @@
   "prof_en": "Prof. Bae Hyunwoo"
  },
  {
-  "no": 17,
+  "no": 18,
   "course": "관광상품개발론",
   "who": "블루호라이즌 · 사더르 쇼한, 미아 엠디 아폰",
   "who_en": "BlueHorizon · Sarder Shohan, Miah Md Apon",
@@ -187,7 +198,7 @@
   "prof_en": "Prof. Seo Suji"
  },
  {
-  "no": 18,
+  "no": 19,
   "course": "관광상품개발론",
   "who": "베트남 8일 · 라나 마니타, 라마 수질라, 네팔리 리차",
   "who_en": "Vietnam in 8 Days · Rana Manita, Lama Sujila, Nepali Reecha",
@@ -198,7 +209,7 @@
   "prof_en": "Prof. Seo Suji"
  },
  {
-  "no": 19,
+  "no": 20,
   "course": "관광상품개발론",
   "who": "울산 마운틴 & 로컬 · 라이 레지나, 목탄 사비타",
   "who_en": "Ulsan Mountain & Local · Rai Regina, Moktan Sabita",
@@ -209,7 +220,7 @@
   "prof_en": "Prof. Seo Suji"
  },
  {
-  "no": 20,
+  "no": 21,
   "course": "관광상품개발론",
   "who": "울산 블루 & 그린 · 아민보에브 하산, 라이 사비나, 판데이 아크리티",
   "who_en": "Ulsan Blue & Green · Aminboev Hasan, Rai Sabina, Pandey Akriti",
@@ -220,7 +231,7 @@
   "prof_en": "Prof. Seo Suji"
  },
  {
-  "no": 21,
+  "no": 22,
   "course": "태화강 국가정원 제안",
   "who": "사계절 반려동물 포토존",
   "who_en": "Seasonal Pet Photo Zones",
@@ -231,7 +242,7 @@
   "prof_en": "Prof. Oh Dohyang"
  },
  {
-  "no": 22,
+  "no": 23,
   "course": "시장 구조 영어 발표",
   "who": "Ghale Gurung Isha",
   "who_en": "Ghale Gurung Isha",
@@ -242,7 +253,7 @@
   "prof_en": "Prof. Nate"
  },
  {
-  "no": 23,
+  "no": 24,
   "course": "시장 구조 영어 발표",
   "who": "Mussabir",
   "who_en": "Mussabir",
@@ -253,7 +264,7 @@
   "prof_en": "Prof. Nate"
  },
  {
-  "no": 24,
+  "no": 25,
   "course": "시장 구조 영어 발표",
   "who": "Sambridi Thapa",
   "who_en": "Sambridi Thapa",
@@ -264,7 +275,7 @@
   "prof_en": "Prof. Nate"
  },
  {
-  "no": 25,
+  "no": 26,
   "course": "글로벌비즈니스프로젝트",
   "who": "이예령",
   "who_en": "Lee Yeryeong",
@@ -275,7 +286,7 @@
   "prof_en": "Prof. Kim Junil"
  },
  {
-  "no": 26,
+  "no": 27,
   "course": "글로벌비즈니스프로젝트",
   "who": "이서진",
   "who_en": "Lee Seojin",
@@ -286,7 +297,7 @@
   "prof_en": "Prof. Kim Junil"
  },
  {
-  "no": 27,
+  "no": 28,
   "course": "글로벌비즈니스프로젝트",
   "who": "장서진",
   "who_en": "Jang Seojin",
@@ -297,7 +308,7 @@
   "prof_en": "Prof. Kim Junil"
  },
  {
-  "no": 28,
+  "no": 29,
   "course": "글로벌비즈니스프로젝트",
   "who": "김보미",
   "who_en": "Kim Bomi",
@@ -308,7 +319,7 @@
   "prof_en": "Prof. Kim Junil"
  },
  {
-  "no": 29,
+  "no": 30,
   "course": "글로벌비즈니스프로젝트",
   "who": "고토 사호 · 시라카미 미사키",
   "who_en": "Goto Saho · Shirakami Misaki",
@@ -319,7 +330,7 @@
   "prof_en": "Prof. Kim Junil"
  },
  {
-  "no": 30,
+  "no": 31,
   "course": "글로벌비즈니스프로젝트",
   "who": "웬칵당츄 · 웬탄빈",
   "who_en": "Nguyen Khac Dang Chu · Nguyen Thanh Binh",
@@ -330,7 +341,7 @@
   "prof_en": "Prof. Kim Junil"
  },
  {
-  "no": 31,
+  "no": 32,
   "course": "글로벌비즈니스프로젝트",
   "who": "카오티칸리",
   "who_en": "Cao Thi Khanh Ly",
@@ -341,7 +352,7 @@
   "prof_en": "Prof. Kim Junil"
  },
  {
-  "no": 32,
+  "no": 33,
   "course": "비즈니스모델링 A 심화",
   "who": "비즈니스모델링 A 심화 수업 팀",
   "who_en": "Business Modeling A (Advanced) teams",
@@ -352,7 +363,7 @@
   "prof_en": "Prof. Won Gwangbok"
  },
  {
-  "no": 33,
+  "no": 34,
   "course": "비즈니스모델링 B",
   "who": "비즈니스모델링 B 수업 팀",
   "who_en": "Business Modeling B teams",
@@ -363,7 +374,7 @@
   "prof_en": "Prof. Won Gwangbok"
  },
  {
-  "no": 34,
+  "no": 35,
   "course": "창의적의사결정론",
   "who": "창의적의사결정론 수업 팀",
   "who_en": "Creative Decision-Making teams",
@@ -374,7 +385,7 @@
   "prof_en": "Prof. Won Gwangbok"
  },
  {
-  "no": 35,
+  "no": 36,
   "course": "AI스마트워크실무",
   "who": "셰르마 딥잘",
   "who_en": "Sherma Dipjal",
@@ -385,7 +396,7 @@
   "prof_en": "Prof. Park Hyeongju"
  },
  {
-  "no": 36,
+  "no": 37,
   "course": "AI스마트워크실무",
   "who": "알리샤 판치코티",
   "who_en": "Alisha Panchkoti",
@@ -396,7 +407,7 @@
   "prof_en": "Prof. Park Hyeongju"
  },
  {
-  "no": 37,
+  "no": 38,
   "course": "AI스마트워크실무",
   "who": "아만 네우파네",
   "who_en": "Aman Neupane",
@@ -407,7 +418,7 @@
   "prof_en": "Prof. Park Hyeongju"
  },
  {
-  "no": 38,
+  "no": 39,
   "course": "관광소비자행동론",
   "who": "2조 · 최알렉산더 외 4명",
   "who_en": "Group 2 · Alexander + 4",
@@ -418,7 +429,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 39,
+  "no": 40,
   "course": "관광소비자행동론",
   "who": "3조 · 니케쉬 외 3명",
   "who_en": "Group 3 · Nikesh + 3",
@@ -429,7 +440,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 40,
+  "no": 41,
   "course": "관광소비자행동론",
   "who": "B팀 · 파우델드리쉬 외 4명",
   "who_en": "Team B · Drish Paudel + 4",
@@ -440,7 +451,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 41,
+  "no": 42,
   "course": "관광소비자행동론",
   "who": "C팀 · 수스미타 외 5명",
   "who_en": "Team C · Susmita + 5",
@@ -451,7 +462,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 42,
+  "no": 43,
   "course": "관광소비자행동론",
   "who": "D팀 · 수상가나 외 4명",
   "who_en": "Team D · Susangana + 4",
@@ -462,7 +473,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 43,
+  "no": 44,
   "course": "관광소비자행동론",
   "who": "호텔 노바 · BK수비나 외 4명",
   "who_en": "Hotel Nova · Subina BK + 4",
@@ -473,7 +484,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 44,
+  "no": 45,
   "course": "관광소비자행동론",
   "who": "48시간 호텔 서울 · 아미샤 외 4명",
   "who_en": "The 48-Hour Hotel Seoul · Amisha + 4",
@@ -484,7 +495,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 45,
+  "no": 46,
   "course": "호텔소비자행동론",
   "who": "백패커 시장 공략 · 아힌샤 외 4명",
   "who_en": "Targeting the Backpacker Market · Ahinsa + 4",
@@ -495,7 +506,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 46,
+  "no": 47,
   "course": "호텔소비자행동론",
   "who": "종교 관광 마케팅 전략 · 사하 수바나 외 4명",
   "who_en": "Religious Tourism Marketing Strategy · Saha Subhana + 4",
@@ -506,7 +517,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 47,
+  "no": 48,
   "course": "호텔소비자행동론",
   "who": "백패커를 위한 더 똑똑한 숙박 · 수질라 외 4명",
   "who_en": "A Smarter Stay for Backpackers · Sujila + 4",
@@ -517,7 +528,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 48,
+  "no": 49,
   "course": "호텔소비자행동론",
   "who": "루트베이스 · 라마 사잔 외 4명",
   "who_en": "ROUTEBASE · Lama Sajan + 4",
@@ -528,7 +539,7 @@
   "prof_en": "Prof. Park Jiyeon"
  },
  {
-  "no": 49,
+  "no": 50,
   "course": "AI스마트워크실무",
   "who": "클린 네팔",
   "who_en": "Clean Nepal",
@@ -539,7 +550,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 50,
+  "no": 51,
   "course": "AI스마트워크실무",
   "who": "네팔 세이프",
   "who_en": "Nepal Safe",
@@ -550,7 +561,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 51,
+  "no": 52,
   "course": "AI스마트워크실무",
   "who": "잘사티",
   "who_en": "JalSathi",
@@ -561,7 +572,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 52,
+  "no": 53,
   "course": "AI스마트워크실무",
   "who": "이지 클릭",
   "who_en": "Easy Click",
@@ -572,7 +583,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 53,
+  "no": 54,
   "course": "AI스마트워크실무",
   "who": "세이프빌리지 네팔 · 수밋 외 4명",
   "who_en": "SafeVillage Nepal · Sumit + 4",
@@ -583,7 +594,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 54,
+  "no": 55,
   "course": "AI창업실무",
   "who": "미스트리 세와",
   "who_en": "Mistri Sewa",
@@ -594,7 +605,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 55,
+  "no": 56,
   "course": "AI창업실무",
   "who": "프레시 네팔",
   "who_en": "FreshNepal",
@@ -605,7 +616,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 56,
+  "no": 57,
   "course": "AI창업실무",
   "who": "사질로 버스",
   "who_en": "Sajilo Bus",
@@ -616,7 +627,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 57,
+  "no": 58,
   "course": "AI창업실무",
   "who": "트래블 네팔",
   "who_en": "Travel Nepal",
@@ -627,7 +638,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 58,
+  "no": 59,
   "course": "AI창업실무",
   "who": "익스플로어 네팔",
   "who_en": "Explore Nepal",
@@ -638,7 +649,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 59,
+  "no": 60,
   "course": "AI창업실무",
   "who": "팀 F · 타망 프리양카 외 3명",
   "who_en": "Team F · Tamang Priyanka + 3",
@@ -649,7 +660,7 @@
   "prof_en": "Prof. Kwon Jaejin"
  },
  {
-  "no": 60,
+  "no": 61,
   "course": "AI창업실무",
   "who": "포켓 트래블 가이드 네팔",
   "who_en": "Pocket Travel Guide Nepal",
