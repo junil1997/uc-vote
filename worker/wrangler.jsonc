@@ -40,6 +40,6 @@
     // 목록을 갈아 끼운 뒤 Worker 를 다시 배포하지 않아도 새 번호가 인정되도록 화면 쪽 파일을 읽는다
     "ENTRIES_URL": "https://junil1997.github.io/uc-vote/entries.json",
     // 목록 번호 판(版). 번호를 바꿀 때마다 올리고 docs/config.json 의 LIST_V 와 같게 둔다. 다른 값으로 온 투표·좋아요·댓글·조회는 거절(STALE_LIST)
-    "LIST_V": "3"
+    "LIST_V": "4"
   }
 }
