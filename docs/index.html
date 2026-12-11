@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>국제학부 성과공유회 투표 · 2026-2학기</title>
-<meta name="description" content="울산과학대학교 국제학부 2026-2학기 성과공유회 — 종합영상을 보고 마음에 드는 성과물에 투표해 주세요. Watch the showcase video and vote.">
+<title>국제학부 성과공유회 · 2026-2학기</title>
+<meta name="description" content="울산과학대학교 국제학부 2026-2학기 성과공유회 — 학생들이 만든 성과물 영상과 원본 자료를 보고 댓글을 남겨 주세요. Watch the works and leave a comment.">
 <meta name="theme-color" content="#0B2545">
-<meta property="og:title" content="국제학부 성과공유회 투표 · Vote">
-<meta property="og:description" content="영상을 보고 마음에 드는 성과물 3개에 투표해 주세요. Watch and vote for up to 3.">
+<meta property="og:title" content="국제학부 성과공유회 · Showcase">
+<meta property="og:description" content="성과물 영상과 원본 자료를 보고 댓글을 남겨 주세요. Watch the works and leave a comment.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -95,6 +95,9 @@ section { margin-top: 26px; }
 .entry.on .tick { background: var(--teal-d); border-color: var(--teal-d); color: #fff; }
 .list.full .entry:not(.on) .no, .list.full .entry:not(.on) .body, .list.full .entry:not(.on) .tick { opacity: .5; }
 .list.locked .entry { cursor: default; }
+.entry.view { cursor: default; }
+.heart.ro { cursor: default; border-color: transparent; background: none; padding: 0; }
+.heart.ro:active { transform: none; }
 .list.locked .entry:not(.on) .tick { visibility: hidden; }
 /* 칸마다 영상 보기 */
 .watch { margin-top: 7px; justify-self: start; display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 12px 0 0; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font-weight: 700; font-size: 13.5px; cursor: pointer; overflow: hidden; max-width: 100%; white-space: nowrap; transition: border-color .12s, background .12s; }
@@ -265,10 +268,10 @@ footer b { color: var(--ink); }
 <header class="top"><div class="wrap">
   <img src="assets/logo_white.png" alt="울산과학대학교 국제학부" width="700" height="166">
   <div class="eyebrow"><b>2026-2학기</b>2026 Fall</div>
-  <h1>국제학부 성과공유회 투표</h1>
-  <p class="sub">Course Outcomes Showcase — Vote for your favorites</p>
+  <h1>국제학부 성과공유회</h1>
+  <p class="sub">Course Outcomes Showcase</p>
   <div class="when">
-    <div><span>투표 기간</span><span>2026. 12. 7.(월) ~ 12. 11.(금) 오후 3시<small>Voting: Dec 7 (Mon) – Dec 11 (Fri), 3:00 PM</small></span></div>
+    <div><span>투표</span><span>12. 11.(금) 오후 3시에 마감했습니다<small>Voting closed on Dec 11 (Fri), 3:00 PM</small></span></div>
     <div><span>시상</span><span>2026. 12. 14.(월) 학부장 시상<small>Dean’s awards: Dec 14 (Mon)</small></span></div>
   </div>
 </div></header>
@@ -282,18 +285,17 @@ footer b { color: var(--ink); }
     <div class="step"><i>1</i><div><h2>종합영상 보기</h2><p class="en">Watch the showcase video</p></div></div>
     <div class="player" id="player"><div class="soon"><b>불러오는 중…</b><span>Loading…</span></div></div>
     <p class="vshow" id="vshow" hidden></p>
-    <p class="hint">영상에는 모든 성과물이 번호순으로 나옵니다. 마음에 드는 번호를 기억해 두세요. 아래 칸마다 있는 <b>영상 보기</b>로 성과물을 하나씩 볼 수도 있습니다.<br><span class="en">Every work appears in number order. You can also watch each work on its own card below.</span></p>
+    <p class="hint">영상에는 모든 성과물이 번호순으로 나옵니다. 아래 칸마다 있는 <b>영상 보기</b>로 성과물을 하나씩 볼 수도 있습니다.<br><span class="en">Every work appears in number order. You can also watch each work on its own card below.</span></p>
   </section>
 
   <section id="s-list">
-    <div class="step"><i>2</i><div><h2>성과물 고르기 <span id="rule-ko">(최대 3개)</span></h2><p class="en" id="rule-en">Choose up to 3 different works</p></div></div>
+    <div class="step"><i>2</i><div><h2>성과물 보고 댓글 남기기</h2><p class="en">Browse the works and leave a comment</p></div></div>
     <div class="howto">
       <div><i class="w">▶</i><span><b>영상 보기</b>를 누르면 그 성과물 영상만 따로 재생<small>Tap “Watch” on a card to play that work’s own video.</small></span></div>
       <div><i class="f">▤</i><span><b>원본 보기</b>가 있는 칸은 학생이 만든 원본 자료를 넘겨 보고 PDF로 받기<small>Cards with “Original” let you read the students’ original file and download it as a PDF.</small></span></div>
-      <div><i class="h">♥</i><span><b>하트</b>를 누르면 좋아요 — 학번 없이, 성과물마다 한 번 (다시 누르면 취소)<small>Tap the heart to like — no ID needed, once per work (tap again to undo).</small></span></div>
       <div><i class="m">✎</i><span><b>댓글</b>을 누르면 응원·의견 남기기 — 학생은 학번·이름, 교수는 사번·비밀번호(직접 정한 4자리)·이름<small>Tap “Comments” to leave a message — students: ID and name; professors: staff ID, a 4-digit PIN you choose, and name.</small></span></div>
-      <div><i class="c">✓</i><span><b>카드</b>를 누르면 투표할 성과물로 선택 — <span id="rule-ko2">최대 3개</span><small id="rule-en2">Tap a card to select it for your vote — up to 3.</small></span></div>
-      <div class="fine">좋아요는 중복을 막기 위해 기기 식별값과 접속 정보(IP·브라우저)를 원래 값을 알 수 없는 암호화 값으로만 저장하며, 시상 후 삭제합니다. <span class="en">For likes we store only irreversible hashes of a device ID and connection info (IP, browser) to prevent duplicates; deleted after the awards.</span></div>
+      <div><i class="h">♥</i><span><b>하트</b> 옆 숫자는 투표 기간에 받은 좋아요 수<small>The number next to the heart shows the likes received during voting.</small></span></div>
+      <div class="fine">댓글을 쓸 때 넣는 학번(교수는 사번)은 작성자 확인용으로만 쓰고, 원래 값을 알 수 없는 암호화 값으로만 저장합니다. <b>댓글에는 이름이 공개</b>됩니다. 시상(12/14)이 끝나면 모두 삭제합니다. <span class="en">The ID you enter is used only to identify the writer and is stored only as an irreversible hash. Your name is shown on your comments. All data is deleted after the awards (Dec 14).</span></div>
     </div>
     <div class="search">
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="번호·이름·과목 검색 / Search" aria-label="성과물 검색 Search">
@@ -302,7 +304,7 @@ footer b { color: var(--ink); }
     <div id="list" class="list" aria-live="off"><p class="empty">목록을 불러오는 중… <span class="en">Loading…</span></p></div>
   </section>
 
-  <section id="s-form">
+  <section id="s-form" hidden>
     <div class="step"><i>3</i><div><h2>본인 정보 입력하고 투표</h2><p class="en">Enter your details, then submit</p></div></div>
     <form class="card" id="form" novalidate>
       <div class="picks" id="picks"></div>
@@ -342,7 +344,8 @@ footer b { color: var(--ink); }
   'use strict';
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const S = { cfg: {}, entries: [], byNo: new Map(), picks: [], min: 1, max: 3, api: '', server: 'checking', voted: null, busy: false, formInView: false,
+  const VIEW = true;   // 투표 마감 뒤: 보기 전용(투표 선택·투표 양식·좋아요 누르기 없음). 댓글은 서버가 열어 둔 동안 쓸 수 있다.
+  const S = { cfg: {}, cmOpen: false, entries: [], byNo: new Map(), picks: [], min: 1, max: 3, api: '', server: 'checking', voted: null, busy: false, formInView: false,
     likes: { counts: {}, mine: new Set(), pending: new Set(), loaded: false, maxPerDevice: 0 },
     media: {}, mediaBase: 'media/e/', mediaV: '', playing: null,
     files: {}, filesBase: 'media/f/', filesV: '',
@@ -407,14 +410,15 @@ footer b { color: var(--ink); }
       return `<div class="group"><div class="ghead"><b>${esc(g.e.course)}${g.e.prof ? `<span>${esc(g.e.prof)}</span>` : ''}</b>${en ? `<small>${esc(en)}</small>` : ''}</div>` +
         g.items.map(e => {
           const on = S.picks.includes(e.no);
-          return `<label class="entry${on ? ' on' : ''}" data-no="${e.no}">
-            <input type="checkbox" value="${e.no}"${on ? ' checked' : ''}${S.voted ? ' disabled' : ''} aria-label="${e.no}번 ${esc(e.who)}">
+          const tag = VIEW ? 'div' : 'label';
+          return `<${tag} class="entry${VIEW ? ' view' : on ? ' on' : ''}" data-no="${e.no}">
+            ${VIEW ? '' : `<input type="checkbox" value="${e.no}"${on ? ' checked' : ''}${S.voted ? ' disabled' : ''} aria-label="${e.no}번 ${esc(e.who)}">`}
             <span class="left"><span class="no">${e.no}</span>${heartHtml(e.no)}</span>
             <span class="body"><span class="grp">${esc([e.course, e.prof].filter(Boolean).join(' · '))}</span><span class="who">${esc(e.who)}</span>
               ${e.who_en && e.who_en !== e.who ? `<span class="who-en">${esc(e.who_en)}</span>` : ''}
               ${e.what ? `<span class="what">${esc(e.what)}</span>` : ''}
               ${e.what_en && e.what_en !== e.what ? `<span class="what-en">${esc(e.what_en)}</span>` : ''}<span class="acts">${watchHtml(e.no)}${fileHtml(e.no)}${cbtnHtml(e.no)}${vcntHtml(e.no)}</span></span>
-            <span class="tick" aria-hidden="true">✓</span></label>`;
+            ${VIEW ? '' : '<span class="tick" aria-hidden="true">✓</span>'}</${tag}>`;
         }).join('') + '</div>';
     }).join('');
     syncList();
@@ -640,19 +644,19 @@ footer b { color: var(--ink); }
   }
   async function openComments(no) {
     if (S.cm.open === no) return closeComments();
-    if (S.server === 'checking' || S.server === 'down') return toast('투표 서버 준비 중이라 아직 댓글을 볼 수 없어요', 'Comments are not available yet. Please try again soon.');
+    if (S.server === 'checking' || S.server === 'down') return toast('서버에 연결하는 중이라 아직 댓글을 볼 수 없어요', 'Comments are not available yet. Please try again soon.');
     closeComments();
     const card = $(`#list .entry[data-no="${no}"]`); if (!card) return;
     const e = S.byNo.get(no), box = document.createElement('div');
     box.className = 'cbox'; box.dataset.no = no;
-    const canWrite = S.server === 'open';
+    const canWrite = S.cmOpen;
     box.innerHTML = `<h4>${no}번 댓글 <small>${esc(e.who)}</small><button type="button" data-cclose aria-label="댓글 닫기 Close">✕</button></h4>
       ${canWrite ? `<div class="whoami" hidden><span></span><button type="button" data-cedit>바꾸기 Change</button></div>
       ${meHtml()}
       <textarea maxlength="${S.cm.maxLen}" placeholder="응원이나 의견을 남겨 주세요 (최대 ${S.cm.maxLen}자) / Leave a comment" aria-label="댓글 내용 Comment"></textarea>
       <div class="cerr" role="alert" hidden></div>
       <div class="send"><span class="left">이름이 댓글에 표시됩니다. <span class="en">Your name is shown.</span> <b class="cnt">0</b>/${S.cm.maxLen}</span><button type="button" data-csend>등록 Post</button></div>`
-      : `<div class="whoami" hidden><span></span></div><div class="me" hidden></div><div class="send" hidden><button type="button"></button></div><p class="hint">${S.server === 'closed' ? '투표가 마감되어 댓글을 더 쓸 수 없습니다. <span class="en">Comments are closed.</span>' : '투표 기간이 시작되면 댓글을 쓸 수 있습니다. <span class="en">Comments open with voting.</span>'}</p>`}
+      : `<div class="whoami" hidden><span></span></div><div class="me" hidden></div><div class="send" hidden><button type="button"></button></div><p class="hint">${S.server === 'closed' ? '댓글 쓰기를 마감했습니다. <span class="en">Comments are closed.</span>' : '투표 기간이 시작되면 댓글을 쓸 수 있습니다. <span class="en">Comments open with voting.</span>'}</p>`}
       <div class="clist"></div>`;
     const after = card.nextElementSibling && card.nextElementSibling.classList.contains('eplay') ? card.nextElementSibling : card;
     after.after(box);
@@ -692,7 +696,7 @@ footer b { color: var(--ink); }
       ta.value = ''; box.querySelector('.cnt').textContent = '0';
       toast('댓글을 등록했습니다', 'Comment posted');
     } else {
-      const m = MSG[code] || MSG.NETWORK;
+      const m = code === 'CLOSED' ? ['댓글 쓰기를 마감했습니다.', 'Comments are closed.'] : MSG[code] || MSG.NETWORK;
       cErr(m[0].replace('{max}', j.max ?? ''), m[1].replace('{max}', j.max ?? ''));
       if (code === 'BAD_PROF_CODE' || code === 'BAD_PIN' || code === 'BAD_STAFF_ID' || code === 'BAD_ID' || code === 'BAD_NAME') S.cm.edit = true;
       if (code === 'CLOSED' || code === 'NOT_OPEN') checkServer();
@@ -715,13 +719,15 @@ footer b { color: var(--ink); }
   const HEART = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
   function heartHtml(no) {
     const on = S.likes.mine.has(no), n = S.likes.counts[no] || 0;
+    if (VIEW) return `<span class="heart ro${on ? ' on' : ''}" data-like="${no}" title="좋아요 Likes">${HEART}<span>${n || ''}</span></span>`;
     return `<button type="button" class="heart${on ? ' on' : ''}${S.likes.pending.has(no) ? ' wait' : ''}" data-like="${no}" aria-pressed="${on}" aria-label="${no}번 좋아요 Like${n ? ' ' + n : ''}">${HEART}<span>${n || ''}</span></button>`;
   }
   function syncLikes() {
     for (const b of $('#list').querySelectorAll('.heart')) {
       const no = Number(b.dataset.like), on = S.likes.mine.has(no), n = S.likes.counts[no] || 0;
       b.classList.toggle('on', on); b.classList.toggle('wait', S.likes.pending.has(no));
-      b.setAttribute('aria-pressed', on); b.lastElementChild.textContent = n || '';
+      if (!VIEW) b.setAttribute('aria-pressed', on);
+      b.lastElementChild.textContent = n || '';
     }
   }
   const saveLikes = () => store.set(S.cfg.STORAGE_KEY + '_likes', JSON.stringify([...S.likes.mine]));
@@ -738,7 +744,7 @@ footer b { color: var(--ink); }
   }
   async function toggleLike(no) {
     const L = S.likes;
-    if (L.pending.has(no)) return;
+    if (VIEW || L.pending.has(no)) return;
     if (S.server === 'checking' || S.server === 'down') return toast('투표 서버 준비 중이라 아직 좋아요를 누를 수 없어요', 'Likes are not available yet. Please try again soon.');
     if (S.server === 'before') return toast('좋아요는 12월 7일(월)부터 누를 수 있어요', 'Likes open on Dec 7 (Mon).');
     if (S.server === 'closed') return toast('마감되어 좋아요를 누를 수 없어요', 'Voting has closed.');
@@ -771,6 +777,7 @@ footer b { color: var(--ink); }
 
   function syncList() {
     const list = $('#list');
+    if (VIEW) return;
     list.classList.toggle('full', !S.voted && S.picks.length >= S.max);
     list.classList.toggle('locked', !!S.voted);
     for (const el of list.querySelectorAll('.entry')) {
@@ -802,9 +809,9 @@ footer b { color: var(--ink); }
       : `<div class="none">위 목록에서 성과물을 ${S.min === S.max ? S.max + '개' : S.min + '~' + S.max + '개'} 골라 주세요.<br><span class="en">Choose ${S.min === S.max ? S.max : S.min + '–' + S.max} works from the list above.</span></div>`;
     $('#cnt').textContent = n; $('#max').textContent = S.max;
     $('#chips').innerHTML = S.picks.map(no => `<span>${no}</span>`).join('');
-    const showBar = !voted && n > 0 && !S.formInView;   // 양식이 보이는 동안에는 띠가 입력칸을 가리지 않게 숨긴다
+    const showBar = !VIEW && !voted && n > 0 && !S.formInView;   // 양식이 보이는 동안에는 띠가 입력칸을 가리지 않게 숨긴다
     $('#bar').hidden = !showBar; document.body.classList.toggle('has-bar', showBar);
-    $('#s-form').hidden = voted;
+    $('#s-form').hidden = voted || VIEW;
 
     let why = '', whyEn = '';
     if (S.server === 'checking') { why = '투표 서버에 연결하는 중입니다…'; whyEn = 'Connecting…'; }
@@ -848,9 +855,15 @@ footer b { color: var(--ink); }
       if (!r.ok || !j.ok) throw new Error('status');
       S.min = j.minVotes || S.min; S.max = j.maxVotes || S.max;
       S.server = j.configured === false ? 'down' : j.state;
-    } catch { S.server = 'down'; }
+      S.cmOpen = S.server === 'open' || (S.server === 'closed' && j.commentsOpen === true);
+    } catch { S.server = 'down'; S.cmOpen = false; }
     rules();
-    if (S.voted) notice('');
+    if (VIEW) {
+      if (S.server === 'down') notice('서버에 연결할 수 없습니다. 영상과 원본 자료는 볼 수 있지만 댓글은 잠시 뒤에 가능합니다.', 'The server is not available. You can browse now; comments will work a little later.', true, true);
+      else if (S.cmOpen) notice('투표는 마감했습니다. 성과물 영상과 원본 자료는 계속 볼 수 있고, 댓글도 남길 수 있습니다.', 'Voting has closed. You can still watch the works and leave comments.');
+      else notice('투표는 마감했습니다. 성과물 영상과 원본 자료는 계속 볼 수 있습니다.', 'Voting has closed. You can still watch the works.');
+    }
+    else if (S.voted) notice('');
     else if (S.server === 'down') notice('투표 서버가 아직 준비되지 않았습니다. 목록과 영상은 볼 수 있지만 투표는 잠시 뒤에 가능합니다.', 'The voting server is not available yet. You can browse now and vote a little later.', true, true);
     else if (S.server === 'before') notice('투표는 12월 7일(월)부터 할 수 있습니다.', 'Voting opens on Dec 7 (Mon).');
     else if (S.server === 'closed') notice('투표가 마감되었습니다. 참여해 주셔서 감사합니다.', 'Voting has closed. Thank you for taking part.');
@@ -859,6 +872,7 @@ footer b { color: var(--ink); }
     if (S.server !== 'down') { loadLikes(); loadComments(); loadViews(); }
   }
   function rules() {
+    if (VIEW) return;
     $('#rule-ko').textContent = S.min === S.max ? `(${S.max}개)` : `(최대 ${S.max}개)`;
     $('#rule-en').textContent = S.min === S.max ? `Choose ${S.max} different works` : `Choose up to ${S.max} different works`;
     $('#rule-ko2').textContent = S.min === S.max ? `${S.max}개` : `최대 ${S.max}개`;
@@ -973,6 +987,7 @@ footer b { color: var(--ink); }
     }
     try { S.voted = JSON.parse(store.get(S.cfg.STORAGE_KEY) || 'null'); } catch { S.voted = null; }
     try { S.likes.mine = new Set((JSON.parse(store.get(S.cfg.STORAGE_KEY + '_likes') || '[]') || []).map(Number).filter(n => S.byNo.has(n))); } catch { /* 없음 */ }
+    if (VIEW) S.voted = null;   // 보기 전용: 이 기기의 투표 완료 표시는 보여 주지 않는다
     if (S.voted) showDone(false); else renderList();
     update();
     checkServer();

@@ -46,7 +46,9 @@ function rules(env) {
   let state = 'open';
   if (Number.isFinite(openAt) && now < openAt) state = 'before';
   if (Number.isFinite(closeAt) && now > closeAt) state = 'closed';
-  return { min, max, state, openAt: env.OPEN_AT || null, closeAt: env.CLOSE_AT || null };
+  // 투표가 끝난 뒤에도 댓글은 계속 받는다(COMMENTS_AFTER_CLOSE = 1). 투표·좋아요·조회수는 마감과 함께 닫힌다.
+  const commentsOpen = state === 'open' || (state === 'closed' && String(env.COMMENTS_AFTER_CLOSE || '') === '1');
+  return { min, max, state, commentsOpen, openAt: env.OPEN_AT || null, closeAt: env.CLOSE_AT || null };
 }
 
 // ---------- 성과물 번호 목록 (ENTRIES_URL 이 있으면 거기서 읽어 60초 캐시, 실패하면 배포 때 묶인 사본) ----------
@@ -361,7 +363,7 @@ async function commentsGet(req, env, url) {
 
 async function commentPost(req, env) {
   const r = rules(env);
-  if (r.state !== 'open') return json(req, env, 403, { ok: false, code: r.state === 'before' ? 'NOT_OPEN' : 'CLOSED' });
+  if (!r.commentsOpen) return json(req, env, 403, { ok: false, code: r.state === 'before' ? 'NOT_OPEN' : 'CLOSED' });
   if (!env.ID_PEPPER) return json(req, env, 503, { ok: false, code: 'NOT_CONFIGURED' });
   let body;
   try {
@@ -601,7 +603,7 @@ export default {
     try {
       if (p === '/api/status' && req.method === 'GET') {
         const r = rules(env);
-        return json(req, env, 200, { ok: true, state: r.state, minVotes: r.min, maxVotes: r.max, openAt: r.openAt, closeAt: r.closeAt, configured: !!(env.ID_PEPPER && env.DB), prof: true, comments: true, views: true });
+        return json(req, env, 200, { ok: true, state: r.state, minVotes: r.min, maxVotes: r.max, openAt: r.openAt, closeAt: r.closeAt, configured: !!(env.ID_PEPPER && env.DB), prof: true, comments: true, commentsOpen: r.commentsOpen, views: true });
       }
       // 목록 번호를 바꾼 뒤, 옛 번호로 열려 있던 화면에서 오는 요청은 거절한다(다른 성과물로 기록되는 것을 막는다). 화면은 ?lv=<LIST_V> 를 붙여 보낸다.
       if (env.LIST_V && req.method === 'POST' && (p === '/api/vote' || p === '/api/like' || p === '/api/view' || p === '/api/comment') && url.searchParams.get('lv') !== env.LIST_V) {
